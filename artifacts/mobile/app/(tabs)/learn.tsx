@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
 import { useRouter } from 'expo-router';
+import { AppText } from '@/components/AppText';
 import { FeatureRow } from '@/components/FeatureRow';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
@@ -19,9 +19,9 @@ export default function LearnScreen() {
   return (
     <Page>
       <ScreenHeading title="Learn" />
-      <Text style={{ color: colors.mutedForeground, fontSize: 17, lineHeight: 24 }}>
+      <AppText style={{ color: colors.mutedForeground, fontSize: 17, lineHeight: 24 }}>
         Explore the program at a pace that works for you.
-      </Text>
+      </AppText>
       {lessons.map((lesson, index) => (
         <FeatureRow
           key={lesson.id}

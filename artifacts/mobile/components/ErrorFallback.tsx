@@ -5,11 +5,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
+import { AppText } from '@/components/AppText';
 import { Feather } from '@expo/vector-icons';
 import { reloadAppAsync } from 'expo';
 
@@ -68,13 +68,13 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
       ) : null}
 
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.foreground }]}>
+        <AppText style={[styles.title, { color: colors.foreground }]}>
           Something went wrong
-        </Text>
+        </AppText>
 
-        <Text style={[styles.message, { color: colors.mutedForeground }]}>
+        <AppText style={[styles.message, { color: colors.mutedForeground }]}>
           Please reload the app to continue.
-        </Text>
+        </AppText>
 
         <Pressable
           onPress={handleRestart}
@@ -87,11 +87,11 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             },
           ]}
         >
-          <Text
+          <AppText
             style={[styles.buttonText, { color: colors.primaryForeground }]}
           >
             Try Again
-          </Text>
+          </AppText>
         </Pressable>
       </View>
 
@@ -115,9 +115,9 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                   { borderBottomColor: colors.border },
                 ]}
               >
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                <AppText style={[styles.modalTitle, { color: colors.foreground }]}>
                   Error Details
-                </Text>
+                </AppText>
                 <Pressable
                   onPress={() => setIsModalVisible(false)}
                   accessibilityLabel="Close error details"
@@ -145,7 +145,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                     { backgroundColor: colors.card },
                   ]}
                 >
-                  <Text
+                  <AppText
                     style={[
                       styles.errorText,
                       {
@@ -156,7 +156,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                     selectable
                   >
                     {formatErrorDetails()}
-                  </Text>
+                  </AppText>
                 </View>
               </ScrollView>
             </View>

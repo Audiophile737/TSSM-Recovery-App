@@ -1,0 +1,1 @@
+- [TSSM appearance direction](tssm-appearance.md) — keep warm light as default; retain dark tokens for future subscriber choice.

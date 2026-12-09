@@ -12,6 +12,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import colors from '@/constants/colors';
 
@@ -22,19 +23,22 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerBackTitle: 'Back',
-        contentStyle: { backgroundColor: colors.light.background },
-      }}
-    >
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="profile" />
-      <Stack.Screen name="crisis" />
-      <Stack.Screen name="lesson/[id]" />
-      <Stack.Screen name="practice/[id]" />
-    </Stack>
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerBackTitle: 'Back',
+          contentStyle: { backgroundColor: colors.light.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="crisis" />
+        <Stack.Screen name="lesson/[id]" />
+        <Stack.Screen name="practice/[id]" />
+      </Stack>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { AppText } from '@/components/AppText';
 import { useColors } from '@/hooks/useColors';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
@@ -19,12 +20,12 @@ export default function CrisisScreen() {
   return (
     <Page>
       <ScreenHeading title="Urgent support" back />
-      <Text style={[styles.intro, { color: colors.foreground }]}>
+      <AppText style={[styles.intro, { color: colors.foreground }]}>
         If you are in crisis or thinking about harming yourself, in the US call
         or text 988 (Suicide &amp; Crisis Lifeline, 24/7). Outside the US, visit
         findahelpline.com. For a medical emergency, call your local emergency
         number.
-      </Text>
+      </AppText>
 
       <View style={styles.actions}>
         <SupportButton
@@ -85,12 +86,12 @@ function SupportButton({ label, detail, icon, onPress }: SupportButtonProps) {
     >
       <Feather name={icon} size={22} color={colors.teal} />
       <View style={styles.actionCopy}>
-        <Text style={[styles.actionTitle, { color: colors.foreground }]}>
+        <AppText style={[styles.actionTitle, { color: colors.foreground }]}>
           {label}
-        </Text>
-        <Text style={[styles.actionDetail, { color: colors.mutedForeground }]}>
+        </AppText>
+        <AppText style={[styles.actionDetail, { color: colors.mutedForeground }]}>
           {detail}
-        </Text>
+        </AppText>
       </View>
     </Pressable>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { AppText } from '@/components/AppText';
 import { useColors } from '@/hooks/useColors';
 
 export function CrisisLink() {
@@ -19,9 +20,9 @@ export function CrisisLink() {
           { opacity: pressed ? 0.68 : 1 },
         ]}
       >
-        <Text style={[styles.text, { color: colors.primary }]}>
+        <AppText style={[styles.text, { color: colors.primary }]}>
           Need urgent help?
-        </Text>
+        </AppText>
       </Pressable>
     </View>
   );

@@ -1,9 +1,9 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from '@/components/AppText';
 import { useColors } from '@/hooks/useColors';
 
 const tabs = [
@@ -16,41 +16,32 @@ const tabs = [
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const isDark = useColorScheme() === 'dark';
-  const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.teal,
         tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarAllowFontScaling: true,
         tabBarStyle: {
           height: isWeb ? 84 : 62 + insets.bottom,
           paddingTop: 7,
-          paddingBottom: isWeb ? 34 : insets.bottom,
-          backgroundColor: isIOS ? 'transparent' : colors.background,
+          paddingBottom: isWeb ? 0 : insets.bottom,
+          backgroundColor: colors.card,
           borderTopWidth: isWeb ? 1 : StyleSheet.hairlineWidth,
           borderTopColor: colors.border,
           elevation: 0,
         },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={88}
-              tint={isDark ? 'dark' : 'light'}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
-            />
-          ) : null,
+        tabBarBackground: () => (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: colors.card },
+            ]}
+          />
+        ),
       }}
     >
       {tabs.map((tab) => (
@@ -60,6 +51,24 @@ export default function TabLayout() {
           options={{
             title: tab.title,
             tabBarAccessibilityLabel: `${tab.title} tab`,
+            tabBarLabel: ({ color }) => (
+              <AppText
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{
+                  color:
+                    typeof color === 'string'
+                      ? color
+                      : colors.mutedForeground,
+                  fontSize: 12,
+                  fontWeight: '600',
+                  textAlign: 'center',
+                }}
+              >
+                {tab.title}
+              </AppText>
+            ),
             tabBarIcon: ({ color, size }) => (
               <Feather
                 name={tab.icon}

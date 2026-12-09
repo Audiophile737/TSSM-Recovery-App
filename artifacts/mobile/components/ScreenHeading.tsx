@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { AppText } from '@/components/AppText';
 import { useColors } from '@/hooks/useColors';
 
 type ScreenHeadingProps = {
@@ -29,7 +30,9 @@ export function ScreenHeading({ title, back = false }: ScreenHeadingProps) {
           <Feather name="arrow-left" size={22} color={colors.primary} />
         </Pressable>
       ) : null}
-      <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+      <AppText style={[styles.title, { color: colors.foreground }]}>
+        {title}
+      </AppText>
     </View>
   );
 }

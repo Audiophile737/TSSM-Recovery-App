@@ -1,6 +1,7 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText, AppTextInput } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { useColors } from '@/hooks/useColors';
@@ -21,12 +22,12 @@ export default function CompanionScreen() {
           >
             <Feather name="message-circle" size={28} color={colors.teal} />
           </View>
-          <Text style={[styles.message, { color: colors.foreground }]}>
+          <AppText style={[styles.message, { color: colors.foreground }]}>
             Your TSSM Recovery Companion is an AI guide, not a human or
             clinician. Coming in the next step.
-          </Text>
+          </AppText>
         </View>
-        <TextInput
+        <AppTextInput
           accessibilityLabel="Message box, unavailable in this step"
           testID="companion-message-disabled"
           editable={false}

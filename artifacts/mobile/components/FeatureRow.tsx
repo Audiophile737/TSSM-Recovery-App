@@ -1,6 +1,7 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/AppText';
 import { useColors } from '@/hooks/useColors';
 
 type FeatureRowProps = {
@@ -40,11 +41,13 @@ export function FeatureRow({
       ]}
     >
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+        <AppText style={[styles.title, { color: colors.foreground }]}>
+          {title}
+        </AppText>
         {detail ? (
-          <Text style={[styles.detail, { color: colors.mutedForeground }]}>
+          <AppText style={[styles.detail, { color: colors.mutedForeground }]}>
             {detail}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       <Feather name={icon} size={21} color={colors.teal} />

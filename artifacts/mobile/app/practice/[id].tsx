@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { useColors } from '@/hooks/useColors';
@@ -18,9 +18,9 @@ export default function PracticePlaceholderScreen() {
   return (
     <Page>
       <ScreenHeading title={titles[id] ?? 'Practice'} back />
-      <Text style={{ color: colors.mutedForeground, fontSize: 18, lineHeight: 28 }}>
+      <AppText style={{ color: colors.mutedForeground, fontSize: 18, lineHeight: 28 }}>
         Practice content coming in a later step
-      </Text>
+      </AppText>
     </Page>
   );
 }

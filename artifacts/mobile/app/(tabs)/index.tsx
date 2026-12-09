@@ -1,12 +1,8 @@
 import React, { useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { useColors } from '@/hooks/useColors';
 
@@ -27,12 +23,12 @@ export default function HomeScreen() {
     <Page crisisSupport>
       <View style={styles.header}>
         <View style={styles.greeting}>
-          <Text style={[styles.brand, { color: colors.teal }]}>
+          <AppText style={[styles.brand, { color: colors.teal }]}>
             THE SAFETY SIGNAL METHOD
-          </Text>
-          <Text style={[styles.welcome, { color: colors.foreground }]}>
+          </AppText>
+          <AppText style={[styles.welcome, { color: colors.foreground }]}>
             Welcome back, Alex
-          </Text>
+          </AppText>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -54,9 +50,9 @@ export default function HomeScreen() {
           { backgroundColor: colors.card, shadowColor: colors.foreground },
         ]}
       >
-        <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+        <AppText style={[styles.cardTitle, { color: colors.foreground }]}>
           How are you feeling today?
-        </Text>
+        </AppText>
         <View style={styles.feelings}>
           {feelings.map((feeling) => {
             const isSelected = selectedFeeling === feeling.label;
@@ -81,7 +77,10 @@ export default function HomeScreen() {
                   size={30}
                   color={isSelected ? colors.primary : colors.teal}
                 />
-                <Text
+                <AppText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
                   style={[
                     styles.feelingLabel,
                     { color: colors.foreground },
@@ -89,14 +88,14 @@ export default function HomeScreen() {
                   ]}
                 >
                   {feeling.label}
-                </Text>
+                </AppText>
               </Pressable>
             );
           })}
         </View>
-        <Text style={[styles.optional, { color: colors.mutedForeground }]}>
+        <AppText style={[styles.optional, { color: colors.mutedForeground }]}>
           Optional — skip anytime
-        </Text>
+        </AppText>
       </View>
 
       <Pressable
@@ -116,12 +115,12 @@ export default function HomeScreen() {
           <Feather name="message-circle" size={23} color={colors.teal} />
         </View>
         <View style={styles.cardCopy}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+          <AppText style={[styles.cardTitle, { color: colors.foreground }]}>
             TSSM Recovery Companion
-          </Text>
-          <Text style={[styles.cardDetail, { color: colors.foreground }]}>
+          </AppText>
+          <AppText style={[styles.cardDetail, { color: colors.foreground }]}>
             Personalized AI support whenever you need it
-          </Text>
+          </AppText>
         </View>
         <Feather name="chevron-right" size={22} color={colors.primary} />
       </Pressable>
@@ -146,17 +145,17 @@ export default function HomeScreen() {
         ]}
       >
         <View style={styles.programHeader}>
-          <Text style={[styles.eyebrow, { color: colors.teal }]}>
+          <AppText style={[styles.eyebrow, { color: colors.teal }]}>
             CONTINUE YOUR PROGRAM
-          </Text>
+          </AppText>
           <Feather name="arrow-up-right" size={20} color={colors.teal} />
         </View>
-        <Text style={[styles.programTitle, { color: colors.foreground }]}>
+        <AppText style={[styles.programTitle, { color: colors.foreground }]}>
           Why your nervous system creates real symptoms
-        </Text>
-        <Text style={[styles.cardDetail, { color: colors.mutedForeground }]}>
+        </AppText>
+        <AppText style={[styles.cardDetail, { color: colors.mutedForeground }]}>
           Lesson 1 of 3 · Go at your own pace
-        </Text>
+        </AppText>
         <View
           accessibilityLabel="Program progress, one of three lessons"
           accessibilityRole="progressbar"
@@ -190,14 +189,14 @@ export default function HomeScreen() {
         ]}
       >
         <View style={styles.resetCopy}>
-          <Text style={[styles.resetTitle, { color: colors.primaryForeground }]}>
+          <AppText style={[styles.resetTitle, { color: colors.primaryForeground }]}>
             Safety Signal Reset
-          </Text>
-          <Text
+          </AppText>
+          <AppText
             style={[styles.resetDetail, { color: colors.primaryForeground }]}
           >
             Support in difficult moments
-          </Text>
+          </AppText>
         </View>
         <Feather name="arrow-right" size={23} color={colors.primaryForeground} />
       </Pressable>
@@ -263,8 +262,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   feelingLabel: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '500',
     textAlign: 'center',
   },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { useColors } from '@/hooks/useColors';
@@ -10,6 +11,10 @@ const settings = [
   { title: 'Text size', icon: 'type' as const },
   { title: 'Energy today (low / medium / good)', icon: 'battery' as const },
   { title: 'About', icon: 'info' as const },
+  {
+    title: 'Appearance: Light (Dark and Match device coming later)',
+    icon: 'sun' as const,
+  },
 ];
 
 export default function ProfileScreen() {
@@ -18,9 +23,9 @@ export default function ProfileScreen() {
   return (
     <Page>
       <ScreenHeading title="Profile & Settings" back />
-      <Text style={[styles.description, { color: colors.mutedForeground }]}>
+      <AppText style={[styles.description, { color: colors.mutedForeground }]}>
         Settings will be available in a later step.
-      </Text>
+      </AppText>
       <View style={styles.list}>
         {settings.map((setting) => (
           <View
@@ -36,9 +41,9 @@ export default function ProfileScreen() {
             ]}
           >
             <Feather name={setting.icon} size={21} color={colors.teal} />
-            <Text style={[styles.rowText, { color: colors.foreground }]}>
+            <AppText style={[styles.rowText, { color: colors.foreground }]}>
               {setting.title}
-            </Text>
+            </AppText>
             <Feather
               name="chevron-right"
               size={20}
