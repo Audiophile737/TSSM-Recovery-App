@@ -10,6 +10,16 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: privacy
+    description: Personal data categories and permissions
+  - name: checkins
+    description: Optional feeling check-ins
+  - name: memory
+    description: User-controlled companion memories
+  - name: data
+    description: Personal data deletion
+  - name: companion
+    description: Permission-filtered context preview
 paths:
   /healthz:
     get:
@@ -24,7 +34,226 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [privacy]
+      summary: List personal information categories
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Available categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: [privacy]
+      summary: List category permissions for the demo persona
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Category permissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Permission"
+  /permissions/{category}:
+    put:
+      operationId: updatePermission
+      tags: [privacy]
+      summary: Update a category permission
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionUpdate"
+      responses:
+        "200":
+          description: Updated category permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Permission"
+        "400":
+          description: Invalid category or permission update
+  /checkins:
+    post:
+      operationId: createCheckin
+      tags: [checkins]
+      summary: Save a feeling check-in when retention is allowed
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckinInput"
+      responses:
+        "201":
+          description: Saved or intentionally not saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckinCreated"
+    get:
+      operationId: listCheckins
+      tags: [checkins]
+      summary: List recent check-ins
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Recent check-ins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Checkin"
+  /memory:
+    get:
+      operationId: listMemoryNotes
+      tags: [memory]
+      summary: List the demo persona's memory notes
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Memory notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MemoryNote"
+  /memory/{id}:
+    patch:
+      operationId: updateMemoryNote
+      tags: [memory]
+      summary: Edit one of the demo persona's memory notes
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryNoteUpdate"
+      responses:
+        "200":
+          description: Updated memory note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryNote"
+        "404":
+          description: Memory note not found
+    delete:
+      operationId: deleteMemoryNote
+      tags: [memory]
+      summary: Delete one of the demo persona's memory notes
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Memory note not found
+  /data/{category}:
+    delete:
+      operationId: deleteCategoryData
+      tags: [data]
+      summary: Delete all information in one category
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Category information deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionResult"
+        "400":
+          description: Unknown category
+  /data:
+    delete:
+      operationId: deleteAllData
+      tags: [data]
+      summary: Delete all stored information for the demo persona
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Stored information deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionResult"
+  /companion/context-preview:
+    get:
+      operationId: previewCompanionContext
+      tags: [companion]
+      summary: Preview consent-filtered companion context
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Categories and summaries currently available to the companion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextPreview"
 components:
+  parameters:
+    DemoUser:
+      name: X-Demo-User
+      in: header
+      required: true
+      description: Fictional demo persona id; this is not authentication.
+      schema:
+        type: string
+        enum: [alex, sam, jordan]
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +262,85 @@ components:
           type: string
       required:
         - status
+    Category:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+    Permission:
+      type: object
+      required: [categoryId, name, description, keepAllowed, companionAllowed]
+      properties:
+        categoryId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        keepAllowed: { type: boolean }
+        companionAllowed: { type: boolean }
+    PermissionUpdate:
+      type: object
+      properties:
+        keepAllowed: { type: boolean }
+        companionAllowed: { type: boolean }
+    Checkin:
+      type: object
+      required: [id, feeling, energy, sleep, stress, reflection, promptId, createdAt]
+      properties:
+        id: { type: integer }
+        feeling: { type: string, enum: [struggling, low, okay, good, great] }
+        energy: { type: ["integer", "null"], minimum: 1, maximum: 5 }
+        sleep: { type: ["integer", "null"], minimum: 1, maximum: 5 }
+        stress: { type: ["integer", "null"], minimum: 1, maximum: 5 }
+        reflection: { type: ["string", "null"] }
+        promptId: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    CheckinInput:
+      type: object
+      required: [feeling]
+      properties:
+        feeling: { type: string, enum: [struggling, low, okay, good, great] }
+        energy: { type: integer, minimum: 1, maximum: 5 }
+        sleep: { type: integer, minimum: 1, maximum: 5 }
+        stress: { type: integer, minimum: 1, maximum: 5 }
+        reflection: { type: string, maxLength: 2000 }
+        promptId: { type: string, maxLength: 100 }
+    CheckinCreated:
+      type: object
+      required: [saved]
+      properties:
+        saved: { type: boolean }
+        checkin:
+          oneOf:
+            - $ref: "#/components/schemas/Checkin"
+            - type: "null"
+    MemoryNote:
+      type: object
+      required: [id, text, sourceCategories, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        text: { type: string }
+        sourceCategories:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MemoryNoteUpdate:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+    DeletionResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+    ContextPreview:
+      type: object
+      required: [usedCategories, text]
+      properties:
+        usedCategories:
+          type: array
+          items: { type: string }
+        text: { type: string }
 

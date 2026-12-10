@@ -1,10 +1,12 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { useColors } from '@/hooks/useColors';
+import { useDemoPersona } from '@/contexts/DemoPersonaContext';
 
 const settings = [
   { title: 'Privacy & Companion access', icon: 'shield' as const },
@@ -19,38 +21,108 @@ const settings = [
 
 export default function ProfileScreen() {
   const colors = useColors();
+  const router = useRouter();
+  const { personaId, personas, selectPersona, selectionError } = useDemoPersona();
 
   return (
     <Page>
       <ScreenHeading title="Profile & Settings" back />
       <AppText style={[styles.description, { color: colors.mutedForeground }]}>
-        Settings will be available in a later step.
+        Choose what is kept and what your Recovery Companion can use.
       </AppText>
       <View style={styles.list}>
-        {settings.map((setting) => (
-          <View
-            key={setting.title}
-            accessible
-            accessibilityLabel={`${setting.title}, placeholder`}
-            style={[
-              styles.row,
-              {
-                backgroundColor: colors.card,
-                shadowColor: colors.foreground,
-              },
-            ]}
-          >
-            <Feather name={setting.icon} size={21} color={colors.teal} />
-            <AppText style={[styles.rowText, { color: colors.foreground }]}>
-              {setting.title}
-            </AppText>
-            <Feather
-              name="chevron-right"
-              size={20}
-              color={colors.mutedForeground}
-            />
-          </View>
-        ))}
+        {settings.map((setting) => {
+          const rowStyle = [
+            styles.row,
+            {
+              backgroundColor: colors.card,
+              shadowColor: colors.foreground,
+            },
+          ];
+          const contents = (
+            <>
+              <Feather name={setting.icon} size={21} color={colors.teal} />
+              <AppText style={[styles.rowText, { color: colors.foreground }]}>
+                {setting.title}
+              </AppText>
+              <Feather
+                name="chevron-right"
+                size={20}
+                color={colors.mutedForeground}
+              />
+            </>
+          );
+          return setting.title === 'Privacy & Companion access' ? (
+            <Pressable
+              key={setting.title}
+              accessibilityRole="button"
+              accessibilityLabel="Privacy and Companion access"
+              testID="privacy-settings-link"
+              onPress={() => router.push('/privacy')}
+              style={({ pressed }) => [
+                rowStyle,
+                { opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              {contents}
+            </Pressable>
+          ) : (
+            <View
+              key={setting.title}
+              accessible
+              accessibilityLabel={`${setting.title}, placeholder`}
+              style={rowStyle}
+            >
+              {contents}
+            </View>
+          );
+        })}
+      </View>
+      <View style={styles.personaSection}>
+        <AppText style={[styles.personaTitle, { color: colors.foreground }]}>
+          Demo persona
+        </AppText>
+        <AppText style={[styles.description, { color: colors.mutedForeground }]}>
+          Switch between fictional sample accounts.
+        </AppText>
+        <View style={styles.personaChoices}>
+          {personas.map((persona) => {
+            const selected = persona.id === personaId;
+            return (
+              <Pressable
+                key={persona.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Select ${persona.displayName} demo persona`}
+                accessibilityState={{ selected }}
+                testID={`demo-persona-${persona.id}`}
+                onPress={() => void selectPersona(persona.id)}
+                style={({ pressed }) => [
+                  styles.personaChoice,
+                  {
+                    backgroundColor: selected ? colors.accent : colors.card,
+                    borderColor: selected ? colors.teal : colors.border,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <AppText
+                  style={[
+                    styles.personaChoiceText,
+                    { color: colors.foreground },
+                  ]}
+                >
+                  {persona.displayName}
+                </AppText>
+                {selected && <Feather name="check" size={19} color={colors.teal} />}
+              </Pressable>
+            );
+          })}
+        </View>
+        {selectionError && (
+          <AppText style={[styles.errorText, { color: colors.destructive }]}>
+            {selectionError}
+          </AppText>
+        )}
       </View>
     </Page>
   );
@@ -63,6 +135,41 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
+  },
+  personaSection: {
+    gap: 10,
+  },
+  personaTitle: {
+    fontSize: 19,
+    lineHeight: 25,
+    fontWeight: '700',
+  },
+  personaChoices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  personaChoice: {
+    flex: 1,
+    minWidth: 96,
+    minHeight: 52,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  personaChoiceText: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  errorText: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   row: {
     minHeight: 70,

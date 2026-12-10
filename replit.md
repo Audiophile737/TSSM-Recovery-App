@@ -1,10 +1,11 @@
-# [Project name]
+# The Safety Signal Method (TSSM)
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A calm, permission-first wellness app for people living with chronic illness and pain.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run seed` — idempotently seed fictional demo personas in the development database
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -22,23 +23,34 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/mobile/app/` — Expo Router screens; `contexts/DemoPersonaContext.tsx` stores the selected fictional persona on-device.
+- `artifacts/api-server/src/categories.ts` — category names, descriptions, retention defaults, summaries, and category deletion handlers.
+- `artifacts/api-server/src/routes/` — Express API routes and demo-persona scoping.
+- `lib/db/src/schema/` — Drizzle PostgreSQL tables; `lib/api-spec/openapi.yaml` is the API contract source of truth.
+- `artifacts/mobile/constants/colors.ts` and `hooks/useColors.ts` — mobile theme tokens.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- `X-Demo-User` selects one allowlisted fictional persona; it is demo scoping, not authentication.
+- Server permissions control both check-in retention and companion context. Memory notes are used only when memory and every source category are allowed.
+- Category permissions use text IDs, so new categories can be registered without changing a database enum.
+- Request auto-logging is disabled; server logs must not contain user-written content.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+TSSM offers gentle program and practice screens, optional feeling check-ins, a privacy center, and user-controlled data categories. The companion remains a placeholder; no AI integration is configured.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep the warm light theme as the default and preserve dark tokens for a later subscriber choice.
+- Do not add AI, real login, payments, or publishing to the data foundation step.
+- Keep costs manageable; do not activate additional paid services or publicly publish without approval.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `pnpm --filter @workspace/db run push` changes the development database schema only.
+- `pnpm --filter @workspace/api-server run seed` does not overwrite existing demo data.
+- `/api/companion/context-preview` is available only outside production.
 
 ## Pointers
 

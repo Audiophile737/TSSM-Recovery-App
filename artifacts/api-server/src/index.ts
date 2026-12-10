@@ -17,9 +17,9 @@ if (Number.isNaN(port) || port <= 0) {
 
 app.listen(port, (err) => {
   if (err) {
-    logger.error({ err }, "Error listening on port");
+    logger.error({ event: "server_listen_failed" }, "Server could not start");
     process.exit(1);
   }
 
-  logger.info({ port }, "Server listening");
+  logger.info({ event: "server_listening", port }, "Server listening");
 });

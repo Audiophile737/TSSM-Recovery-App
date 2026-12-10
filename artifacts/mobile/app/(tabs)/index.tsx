@@ -1,23 +1,54 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { useColors } from '@/hooks/useColors';
+import { useCreateCheckin } from '@workspace/api-client-react';
+import { CheckinFeeling } from '@/data/checkinPrompts';
+import { useDemoPersona } from '@/contexts/DemoPersonaContext';
 
 const feelings = [
-  { label: 'Struggling', icon: 'emoticon-sad-outline' as const },
-  { label: 'Low', icon: 'emoticon-neutral-outline' as const },
-  { label: 'Okay', icon: 'emoticon-outline' as const },
-  { label: 'Good', icon: 'emoticon-happy-outline' as const },
-  { label: 'Great', icon: 'emoticon-excited-outline' as const },
+  { label: 'Struggling', value: 'struggling', icon: 'emoticon-sad-outline' as const },
+  { label: 'Low', value: 'low', icon: 'emoticon-neutral-outline' as const },
+  { label: 'Okay', value: 'okay', icon: 'emoticon-outline' as const },
+  { label: 'Good', value: 'good', icon: 'emoticon-happy-outline' as const },
+  { label: 'Great', value: 'great', icon: 'emoticon-excited-outline' as const },
 ];
 
 export default function HomeScreen() {
   const colors = useColors();
   const router = useRouter();
-  const [selectedFeeling, setSelectedFeeling] = useState<string | null>(null);
+  const { displayName, personaId } = useDemoPersona();
+  const createCheckin = useCreateCheckin();
+  const [selectedFeeling, setSelectedFeeling] = useState<CheckinFeeling | null>(null);
+  const [checkinMessage, setCheckinMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedFeeling(null);
+    setCheckinMessage(null);
+  }, [personaId]);
+
+  const saveFeeling = (feeling: CheckinFeeling) => {
+    setSelectedFeeling(feeling);
+    setCheckinMessage(null);
+    createCheckin.mutate(
+      { data: { feeling } },
+      {
+        onSuccess: (result) => {
+          setCheckinMessage(
+            result.saved
+              ? 'Noted, thank you'
+              : 'Not saved — check-in history is off',
+          );
+        },
+        onError: () => {
+          setCheckinMessage("Couldn't record that check-in. Please try again.");
+        },
+      },
+    );
+  };
 
   return (
     <Page crisisSupport>
@@ -27,7 +58,7 @@ export default function HomeScreen() {
             THE SAFETY SIGNAL METHOD
           </AppText>
           <AppText style={[styles.welcome, { color: colors.foreground }]}>
-            Welcome back, Alex
+            Welcome back, {displayName}
           </AppText>
         </View>
         <Pressable
@@ -55,15 +86,16 @@ export default function HomeScreen() {
         </AppText>
         <View style={styles.feelings}>
           {feelings.map((feeling) => {
-            const isSelected = selectedFeeling === feeling.label;
+            const isSelected = selectedFeeling === feeling.value;
             return (
               <Pressable
                 key={feeling.label}
                 accessibilityRole="button"
                 accessibilityLabel={`Feeling ${feeling.label}`}
                 accessibilityState={{ selected: isSelected }}
+                disabled={createCheckin.isPending}
                 testID={`feeling-${feeling.label.toLowerCase()}`}
-                onPress={() => setSelectedFeeling(feeling.label)}
+                onPress={() => saveFeeling(feeling.value as CheckinFeeling)}
                 style={({ pressed }) => [
                   styles.feeling,
                   {
@@ -96,6 +128,14 @@ export default function HomeScreen() {
         <AppText style={[styles.optional, { color: colors.mutedForeground }]}>
           Optional — skip anytime
         </AppText>
+        {checkinMessage && (
+          <AppText
+            accessibilityRole="text"
+            style={[styles.checkinMessage, { color: colors.mutedForeground }]}
+          >
+            {checkinMessage}
+          </AppText>
+        )}
       </View>
 
       <Pressable
@@ -273,6 +313,10 @@ const styles = StyleSheet.create({
   optional: {
     fontSize: 15,
     lineHeight: 20,
+  },
+  checkinMessage: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   companionCard: {
     minHeight: 112,

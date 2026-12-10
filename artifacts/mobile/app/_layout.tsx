@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setBaseUrl, setDemoUserGetter } from '@workspace/api-client-react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,11 +17,22 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import colors from '@/constants/colors';
+import {
+  DEMO_PERSONA_STORAGE_KEY,
+  DemoPersonaProvider,
+} from '@/contexts/DemoPersonaContext';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+if (process.env.EXPO_PUBLIC_DOMAIN) {
+  setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+}
+setDemoUserGetter(async () => {
+  return (await AsyncStorage.getItem(DEMO_PERSONA_STORAGE_KEY)) ?? 'alex';
+});
 
 function RootLayoutNav() {
   return (
@@ -34,6 +47,8 @@ function RootLayoutNav() {
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="memory" />
         <Stack.Screen name="crisis" />
         <Stack.Screen name="lesson/[id]" />
         <Stack.Screen name="practice/[id]" />
@@ -64,7 +79,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView>
             <KeyboardProvider>
-              <RootLayoutNav />
+              <DemoPersonaProvider>
+                <RootLayoutNav />
+              </DemoPersonaProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
