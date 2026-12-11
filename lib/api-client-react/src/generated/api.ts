@@ -29,6 +29,12 @@ import type {
   Checkin,
   CheckinCreated,
   CheckinInput,
+  CompanionConversation,
+  CompanionConversationCreated,
+  CompanionError,
+  CompanionMessageInput,
+  CompanionMessageResponse,
+  CompanionUsageSummary,
   ContextPreview,
   DeletionResult,
   HealthStatus,
@@ -1134,6 +1140,352 @@ export function usePreviewCompanionContext<TData = Awaited<ReturnType<typeof pre
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPreviewCompanionContextQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendCompanionMessageUrl = () => {
+
+
+
+
+  return `/api/companion/message`
+}
+
+/**
+ * @summary Send a message to the Recovery Companion
+ */
+export const sendCompanionMessage = async (companionMessageInput: CompanionMessageInput, options?: Parameters<typeof customFetch>[1]): Promise<CompanionMessageResponse> => {
+
+  return customFetch<CompanionMessageResponse>(getSendCompanionMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(companionMessageInput)
+  }
+);}
+
+
+
+
+
+export const getSendCompanionMessageMutationKey = () => ['sendCompanionMessage'] as const;
+
+export const getSendCompanionMessageMutationOptions = <TError = ErrorType<CompanionError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendCompanionMessage>>, TError,SendCompanionMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendCompanionMessage>>, TError,SendCompanionMessageMutationVariables, TContext> => {
+
+const mutationKey = getSendCompanionMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendCompanionMessage>>, SendCompanionMessageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendCompanionMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendCompanionMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendCompanionMessage>>>
+    export type SendCompanionMessageMutationBody = BodyType<CompanionMessageInput>
+    export type SendCompanionMessageMutationError = ErrorType<CompanionError>
+    export type SendCompanionMessageMutationVariables = {data: BodyType<CompanionMessageInput>}
+
+    /** @summary Send a message to the Recovery Companion */
+export const useSendCompanionMessage = <TError = ErrorType<CompanionError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendCompanionMessage>>, TError,SendCompanionMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendCompanionMessage>>,
+        TError,
+        SendCompanionMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendCompanionMessageMutationOptions(options), queryClient);
+    }
+
+export const getGetCompanionConversationUrl = () => {
+
+
+
+
+  return `/api/companion/conversation`
+}
+
+/**
+ * @summary Get the latest saved Companion conversation
+ */
+export const getCompanionConversation = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompanionConversation> => {
+
+  return customFetch<CompanionConversation>(getGetCompanionConversationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanionConversationQueryKey = () => {
+    return [
+    `/api/companion/conversation`
+    ] as const;
+    }
+
+
+export const getGetCompanionConversationQueryOptions = <TData = Awaited<ReturnType<typeof getCompanionConversation>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanionConversationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanionConversation>>> = ({ signal }) => getCompanionConversation({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanionConversationQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanionConversation>>>
+export type GetCompanionConversationQueryError = ErrorType<unknown>
+
+
+/** @summary Get the latest saved Companion conversation */
+export function useGetCompanionConversation<TData = Awaited<ReturnType<typeof getCompanionConversation>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionConversation>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionConversation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the latest saved Companion conversation */
+export function useGetCompanionConversation<TData = Awaited<ReturnType<typeof getCompanionConversation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionConversation>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionConversation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the latest saved Companion conversation */
+export function useGetCompanionConversation<TData = Awaited<ReturnType<typeof getCompanionConversation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the latest saved Companion conversation */
+export function useGetCompanionConversation<TData = Awaited<ReturnType<typeof getCompanionConversation>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionConversation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanionConversationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCompanionConversationUrl = () => {
+
+
+
+
+  return `/api/companion/conversation/new`
+}
+
+/**
+ * @summary Start a new Companion conversation
+ */
+export const createCompanionConversation = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompanionConversationCreated> => {
+
+  return customFetch<CompanionConversationCreated>(getCreateCompanionConversationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateCompanionConversationMutationKey = () => ['createCompanionConversation'] as const;
+
+export const getCreateCompanionConversationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext> => {
+
+const mutationKey = getCreateCompanionConversationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompanionConversation>>, void> = () => {
+
+
+          return  createCompanionConversation(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCompanionConversationMutationResult = NonNullable<Awaited<ReturnType<typeof createCompanionConversation>>>
+
+    export type CreateCompanionConversationMutationError = ErrorType<unknown>
+
+
+    /** @summary Start a new Companion conversation */
+export const useCreateCompanionConversation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCompanionConversation>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateCompanionConversationMutationOptions(options), queryClient);
+    }
+
+export const getGetCompanionUsageSummaryUrl = () => {
+
+
+
+
+  return `/api/companion/usage-summary`
+}
+
+/**
+ * @summary Get development-only Companion token and cost totals
+ */
+export const getCompanionUsageSummary = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompanionUsageSummary> => {
+
+  return customFetch<CompanionUsageSummary>(getGetCompanionUsageSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanionUsageSummaryQueryKey = () => {
+    return [
+    `/api/companion/usage-summary`
+    ] as const;
+    }
+
+
+export const getGetCompanionUsageSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanionUsageSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanionUsageSummary>>> = ({ signal }) => getCompanionUsageSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanionUsageSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanionUsageSummary>>>
+export type GetCompanionUsageSummaryQueryError = ErrorType<unknown>
+
+
+/** @summary Get development-only Companion token and cost totals */
+export function useGetCompanionUsageSummary<TData = Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionUsageSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionUsageSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get development-only Companion token and cost totals */
+export function useGetCompanionUsageSummary<TData = Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionUsageSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionUsageSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get development-only Companion token and cost totals */
+export function useGetCompanionUsageSummary<TData = Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get development-only Companion token and cost totals */
+export function useGetCompanionUsageSummary<TData = Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionUsageSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanionUsageSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

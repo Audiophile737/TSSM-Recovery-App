@@ -11,6 +11,7 @@ A calm, permission-first wellness app for people living with chronic illness and
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Optional Companion env: `ANTHROPIC_API_KEY` (server secret), `COMPANION_MODEL` (default `claude-opus-5-5`), `COMPANION_EFFORT` (default `low`), and `COMPANION_DAILY_LIMIT` (default `50`)
 
 ## Stack
 
@@ -35,16 +36,18 @@ A calm, permission-first wellness app for people living with chronic illness and
 - Server permissions control both check-in retention and companion context. Memory notes are used only when memory and every source category are allowed.
 - Category permissions use text IDs, so new categories can be registered without changing a database enum.
 - Request auto-logging is disabled; server logs must not contain user-written content.
+- The Recovery Companion uses the official Anthropic SDK on the API server only. Its API key stays in Replit Secrets; no Anthropic key or Companion request text belongs in mobile code or logs.
+- The app does not use Replit AI Integrations. Companion replies require the owner-provided `ANTHROPIC_API_KEY`; local greetings work without it.
 
 ## Product
 
-TSSM offers gentle program and practice screens, optional feeling check-ins, a privacy center, and user-controlled data categories. The companion remains a placeholder; no AI integration is configured.
+TSSM offers gentle program and practice screens, optional feeling check-ins, a privacy center, and user-controlled data categories. The Recovery Companion is available through a server-side Anthropic client when configured; book knowledge is loaded from `artifacts/api-server/knowledge/tssm-book.txt`.
 
 ## User preferences
 
 - Keep the warm light theme as the default and preserve dark tokens for a later subscriber choice.
-- Do not add AI, real login, payments, or publishing to the data foundation step.
-- Keep costs manageable; do not activate additional paid services or publicly publish without approval.
+- Do not use Replit AI Integrations, real login, payments, or publishing without approval.
+- Keep costs manageable; use the configured daily Companion limit and do not publicly publish without approval.
 
 ## Gotchas
 

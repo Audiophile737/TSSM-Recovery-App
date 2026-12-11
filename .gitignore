@@ -53,3 +53,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Owner-uploaded TSSM book source PDFs are extracted locally and are not deployed.
+/artifacts/api-server/knowledge/*.pdf

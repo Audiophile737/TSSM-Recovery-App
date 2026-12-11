@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getListCheckinsQueryKey,
+  getGetCompanionConversationQueryKey,
   getListMemoryNotesQueryKey,
   getListPermissionsQueryKey,
   useDeleteAllData,
@@ -29,8 +30,21 @@ export default function PrivacyScreen() {
   const deleteAll = useDeleteAllData();
   const [deleteTarget, setDeleteTarget] = useState<Permission | null>(null);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [confirmEnableAll, setConfirmEnableAll] = useState(false);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const permissions = permissionsQuery.data ?? [];
+  const sharingCount = permissions.filter(
+    (permission) => permission.companionAllowed,
+  ).length;
+  const sharingStatus =
+    permissions.length === 0
+      ? "Custom settings"
+      : sharingCount === permissions.length
+        ? "All sharing on"
+        : sharingCount === 0
+          ? "All sharing off"
+          : "Custom settings";
 
   const savePermission = (
     categoryId: string,
@@ -43,6 +57,9 @@ export default function PrivacyScreen() {
         onSuccess: () => {
           void queryClient.invalidateQueries({
             queryKey: getListPermissionsQueryKey(),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: getGetCompanionConversationQueryKey(),
           });
         },
         onError: () => setActionError("Couldn't update that choice. Please try again."),
@@ -89,13 +106,130 @@ export default function PrivacyScreen() {
     });
   };
 
+  const setAllPermissions = async (enabled: boolean) => {
+    if (!permissions.length || bulkUpdating) return;
+    setBulkUpdating(true);
+    setActionError(null);
+    try {
+      for (const permission of permissions) {
+        await updatePermission.mutateAsync({
+          category: permission.categoryId,
+          data: {
+            keepAllowed: enabled,
+            companionAllowed: enabled,
+          },
+        });
+      }
+      await queryClient.invalidateQueries({
+        queryKey: getListPermissionsQueryKey(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetCompanionConversationQueryKey(),
+      });
+    } catch {
+      setActionError(
+        "Couldn't update every category. Please review your settings and try again.",
+      );
+      await permissionsQuery.refetch();
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
   return (
     <Page>
       <ScreenHeading title="Privacy & Companion access" back />
-      <AppText style={[styles.intro, { color: colors.mutedForeground }]}>
-        You choose what is kept and what your Recovery Companion can use. You can
-        change this anytime.
-      </AppText>
+      <View
+        style={[
+          styles.introCard,
+          { backgroundColor: colors.companion, borderColor: colors.border },
+        ]}
+      >
+        <AppText style={[styles.introTitle, { color: colors.foreground }]}>
+          The more your Recovery Companion understands you, the more personalized
+          your experience can become.
+        </AppText>
+        <AppText style={[styles.introCopy, { color: colors.foreground }]}>
+          Much like a human health coach, your Companion can offer more relevant
+          support when it knows about your experiences, symptoms, lifestyle and
+          goals.
+        </AppText>
+        <AppText style={[styles.introCopy, { color: colors.foreground }]}>
+          You're always in control. You decide what is kept and what your
+          Companion can use, and you can change this at any time.
+        </AppText>
+      </View>
+
+      <View
+        style={[
+          styles.sharingCard,
+          { backgroundColor: colors.card, shadowColor: colors.foreground },
+        ]}
+      >
+        <AppText
+          accessibilityLiveRegion="polite"
+          style={[styles.sharingStatus, { color: colors.foreground }]}
+        >
+          {sharingStatus}
+        </AppText>
+        <View style={styles.bulkButtons}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Enable all sharing"
+            testID="enable-all-sharing"
+            disabled={bulkUpdating || permissions.length === 0}
+            onPress={() => setConfirmEnableAll(true)}
+            style={({ pressed }) => [
+              styles.bulkButton,
+              styles.enableAllButton,
+              {
+                backgroundColor: colors.teal,
+                opacity:
+                  bulkUpdating || permissions.length === 0
+                    ? 0.55
+                    : pressed
+                      ? 0.78
+                      : 1,
+              },
+            ]}
+          >
+            <AppText
+              style={[styles.bulkButtonText, { color: colors.primaryForeground }]}
+            >
+              Enable all
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Disable all sharing without deleting stored information"
+            testID="disable-all-sharing"
+            disabled={bulkUpdating || permissions.length === 0}
+            onPress={() => void setAllPermissions(false)}
+            style={({ pressed }) => [
+              styles.bulkButton,
+              styles.disableAllButton,
+              {
+                borderColor: colors.border,
+                opacity:
+                  bulkUpdating || permissions.length === 0
+                    ? 0.55
+                    : pressed
+                      ? 0.7
+                      : 1,
+              },
+            ]}
+          >
+            <AppText
+              style={[styles.bulkButtonText, { color: colors.foreground }]}
+            >
+              Disable all
+            </AppText>
+          </Pressable>
+        </View>
+        <AppText style={[styles.sharingNote, { color: colors.mutedForeground }]}>
+          Turning sharing off does not delete stored information.
+        </AppText>
+      </View>
 
       <Pressable
         accessibilityRole="button"
@@ -170,7 +304,7 @@ export default function PrivacyScreen() {
                   accessibilityHint="When off, new information in this category is not saved."
                   testID={`keep-${permission.categoryId}`}
                   value={permission.keepAllowed}
-                  disabled={updatePermission.isPending}
+                  disabled={updatePermission.isPending || bulkUpdating}
                   onValueChange={(value) =>
                     savePermission(permission.categoryId, { keepAllowed: value })
                   }
@@ -192,7 +326,11 @@ export default function PrivacyScreen() {
                   }
                   testID={`companion-${permission.categoryId}`}
                   value={permission.companionAllowed}
-                  disabled={!permission.keepAllowed || updatePermission.isPending}
+                  disabled={
+                    !permission.keepAllowed ||
+                    updatePermission.isPending ||
+                    bulkUpdating
+                  }
                   onValueChange={(value) =>
                     savePermission(permission.categoryId, {
                       companionAllowed: value,
@@ -247,6 +385,17 @@ export default function PrivacyScreen() {
       </Pressable>
 
       <ConfirmDialog
+        visible={confirmEnableAll}
+        title="Enable all sharing?"
+        message="Turn on keeping and Companion access for every category? You can change any of them afterwards."
+        confirmLabel="Enable all"
+        onCancel={() => setConfirmEnableAll(false)}
+        onConfirm={() => {
+          setConfirmEnableAll(false);
+          void setAllPermissions(true);
+        }}
+      />
+      <ConfirmDialog
         visible={Boolean(deleteTarget)}
         title={`Delete ${deleteTarget?.name ?? "this"} information?`}
         message="This permanently deletes saved information in this category and memories derived from it."
@@ -267,9 +416,63 @@ export default function PrivacyScreen() {
 }
 
 const styles = StyleSheet.create({
-  intro: {
-    fontSize: 17,
+  introCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 17,
+    gap: 10,
+  },
+  introTitle: {
+    fontSize: 18,
     lineHeight: 25,
+    fontWeight: "700",
+  },
+  introCopy: {
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  sharingCard: {
+    minHeight: 150,
+    borderRadius: 20,
+    padding: 17,
+    gap: 10,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 9,
+    elevation: 1,
+  },
+  sharingStatus: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+  },
+  bulkButtons: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  bulkButton: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  enableAllButton: {},
+  disableAllButton: {
+    borderWidth: 1,
+  },
+  bulkButtonText: {
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  sharingNote: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   memoryLink: {
     minHeight: 78,

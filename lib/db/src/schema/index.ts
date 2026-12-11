@@ -19,6 +19,7 @@
 
 export * from "./access";
 export * from "./checkins";
+export * from "./companion-usage";
 export * from "./conversations";
 export * from "./journal-entries";
 export * from "./lesson-progress";

@@ -244,6 +244,86 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContextPreview"
+  /companion/message:
+    post:
+      operationId: sendCompanionMessage
+      tags: [companion]
+      summary: Send a message to the Recovery Companion
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanionMessageInput"
+      responses:
+        "200":
+          description: Companion reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionMessageResponse"
+        "400":
+          description: Invalid message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionError"
+        "429":
+          description: Daily message limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionError"
+        "503":
+          description: Companion is not connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionError"
+  /companion/conversation:
+    get:
+      operationId: getCompanionConversation
+      tags: [companion]
+      summary: Get the latest saved Companion conversation
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Latest conversation, if conversation retention is enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionConversation"
+  /companion/conversation/new:
+    post:
+      operationId: createCompanionConversation
+      tags: [companion]
+      summary: Start a new Companion conversation
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: New persistent or in-memory conversation id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionConversationCreated"
+  /companion/usage-summary:
+    get:
+      operationId: getCompanionUsageSummary
+      tags: [companion]
+      summary: Get development-only Companion token and cost totals
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Aggregate usage totals overall and by persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionUsageSummary"
 components:
   parameters:
     DemoUser:
@@ -343,4 +423,93 @@ components:
           type: array
           items: { type: string }
         text: { type: string }
+    CompanionHistoryMessage:
+      type: object
+      required: [role, text]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        text: { type: string, minLength: 1, maxLength: 5000 }
+    CompanionChatMessage:
+      type: object
+      required: [role, text, usedCategories, createdAt]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        text: { type: string }
+        usedCategories:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+    CompanionMessageInput:
+      type: object
+      required: [text]
+      properties:
+        conversationId: { type: string, maxLength: 100 }
+        text: { type: string, minLength: 1, maxLength: 5000 }
+        history:
+          type: array
+          maxItems: 60
+          items:
+            $ref: "#/components/schemas/CompanionHistoryMessage"
+    CompanionMessageResponse:
+      type: object
+      required: [reply, usedCategories, crisis, conversationId]
+      properties:
+        reply: { type: string }
+        usedCategories:
+          type: array
+          items: { type: string }
+        crisis: { type: boolean }
+        conversationId: { type: string }
+    CompanionError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    CompanionConversation:
+      type: object
+      required: [kept, conversationId, messages]
+      properties:
+        kept: { type: boolean }
+        conversationId: { type: ["string", "null"] }
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanionChatMessage"
+    CompanionConversationCreated:
+      type: object
+      required: [kept, conversationId]
+      properties:
+        kept: { type: boolean }
+        conversationId: { type: string }
+    CompanionUsageTotals:
+      type: object
+      required:
+        [count, inputTokens, outputTokens, cacheCreationInputTokens, cacheReadInputTokens, estimatedCostUsd, averageCostPerReply]
+      properties:
+        count: { type: integer }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        cacheCreationInputTokens: { type: integer }
+        cacheReadInputTokens: { type: integer }
+        estimatedCostUsd: { type: number }
+        averageCostPerReply: { type: number }
+    CompanionUsagePersona:
+      allOf:
+        - $ref: "#/components/schemas/CompanionUsageTotals"
+        - type: object
+          required: [userId, displayName]
+          properties:
+            userId: { type: string }
+            displayName: { type: string }
+    CompanionUsageSummary:
+      type: object
+      required: [totals, personas]
+      properties:
+        totals:
+          $ref: "#/components/schemas/CompanionUsageTotals"
+        personas:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanionUsagePersona"
 

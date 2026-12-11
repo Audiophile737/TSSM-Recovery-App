@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import {
   checkinsTable,
+  companionUsageTable,
   conversationsTable,
   journalEntriesTable,
   lessonProgressTable,
@@ -121,6 +122,15 @@ async function summarizePractices(userId: string): Promise<string | null> {
   return rows.length ? `Practice sessions recorded: ${rows.length}` : null;
 }
 
+async function summarizePreferences(userId: string): Promise<string | null> {
+  const [user] = await db
+    .select({ energyToday: usersTable.energyToday })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  return user?.energyToday ? `Energy today: ${user.energyToday}` : null;
+}
+
 const noSummary = async (): Promise<string | null> => null;
 const noData = async (
   _userId: string,
@@ -156,6 +166,9 @@ export const categoryRegistry: readonly CategoryDefinition[] = [
     summarize: noSummary,
     deleteData: async (userId, executor = db) => {
       await executor.delete(conversationsTable).where(eq(conversationsTable.userId, userId));
+      await executor
+        .delete(companionUsageTable)
+        .where(eq(companionUsageTable.userId, userId));
     },
   },
   {
@@ -193,7 +206,7 @@ export const categoryRegistry: readonly CategoryDefinition[] = [
     name: "Preferences & goals",
     description: "Your preferences and goals for support.",
     defaultKeepAllowed: true,
-    summarize: noSummary,
+    summarize: summarizePreferences,
     deleteData: async (userId, executor = db) => {
       await executor
         .update(usersTable)

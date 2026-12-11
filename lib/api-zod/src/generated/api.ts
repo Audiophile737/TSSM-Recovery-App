@@ -273,3 +273,103 @@ export const PreviewCompanionContextResponse = zod.object({
 })
 
 
+/**
+ * @summary Send a message to the Recovery Companion
+ */
+export const SendCompanionMessageHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const sendCompanionMessageBodyConversationIdMax = 100;
+
+export const sendCompanionMessageBodyTextMin = 1;
+export const sendCompanionMessageBodyTextMax = 5000;
+
+export const sendCompanionMessageBodyHistoryItemTextMin = 1;
+export const sendCompanionMessageBodyHistoryItemTextMax = 5000;
+
+export const sendCompanionMessageBodyHistoryMax = 60;
+
+
+
+export const SendCompanionMessageBody = zod.object({
+  "conversationId": zod.string().max(sendCompanionMessageBodyConversationIdMax).optional(),
+  "text": zod.string().min(sendCompanionMessageBodyTextMin).max(sendCompanionMessageBodyTextMax),
+  "history": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "text": zod.string().min(sendCompanionMessageBodyHistoryItemTextMin).max(sendCompanionMessageBodyHistoryItemTextMax)
+})).max(sendCompanionMessageBodyHistoryMax).optional()
+})
+
+export const SendCompanionMessageResponse = zod.object({
+  "reply": zod.string(),
+  "usedCategories": zod.array(zod.string()),
+  "crisis": zod.boolean(),
+  "conversationId": zod.string()
+})
+
+
+/**
+ * @summary Get the latest saved Companion conversation
+ */
+export const GetCompanionConversationHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const GetCompanionConversationResponse = zod.object({
+  "kept": zod.boolean(),
+  "conversationId": zod.string().nullable(),
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "text": zod.string(),
+  "usedCategories": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Start a new Companion conversation
+ */
+export const CreateCompanionConversationHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const CreateCompanionConversationResponse = zod.object({
+  "kept": zod.boolean(),
+  "conversationId": zod.string()
+})
+
+
+/**
+ * @summary Get development-only Companion token and cost totals
+ */
+export const GetCompanionUsageSummaryHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const GetCompanionUsageSummaryResponse = zod.object({
+  "totals": zod.object({
+  "count": zod.int(),
+  "inputTokens": zod.int(),
+  "outputTokens": zod.int(),
+  "cacheCreationInputTokens": zod.int(),
+  "cacheReadInputTokens": zod.int(),
+  "estimatedCostUsd": zod.number(),
+  "averageCostPerReply": zod.number()
+}),
+  "personas": zod.array(zod.object({
+  "count": zod.int(),
+  "inputTokens": zod.int(),
+  "outputTokens": zod.int(),
+  "cacheCreationInputTokens": zod.int(),
+  "cacheReadInputTokens": zod.int(),
+  "estimatedCostUsd": zod.number(),
+  "averageCostPerReply": zod.number()
+}).and(zod.object({
+  "userId": zod.string(),
+  "displayName": zod.string()
+})))
+})
+
+

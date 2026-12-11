@@ -10,6 +10,7 @@ export const messagesTable = pgTable("messages", {
     .references(() => conversationsTable.id, { onDelete: "cascade" }),
   role: text("role").notNull(),
   text: text("text").notNull(),
+  usedCategories: text("used_categories").array().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -131,6 +131,94 @@ export interface ContextPreview {
   text: string;
 }
 
+export type CompanionHistoryMessageRole = typeof CompanionHistoryMessageRole[keyof typeof CompanionHistoryMessageRole];
+
+
+export const CompanionHistoryMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface CompanionHistoryMessage {
+  role: CompanionHistoryMessageRole;
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  text: string;
+}
+
+export type CompanionChatMessageRole = typeof CompanionChatMessageRole[keyof typeof CompanionChatMessageRole];
+
+
+export const CompanionChatMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface CompanionChatMessage {
+  role: CompanionChatMessageRole;
+  text: string;
+  usedCategories: string[];
+  createdAt: string;
+}
+
+export interface CompanionMessageInput {
+  /** @maxLength 100 */
+  conversationId?: string;
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  text: string;
+  /** @maxItems 60 */
+  history?: CompanionHistoryMessage[];
+}
+
+export interface CompanionMessageResponse {
+  reply: string;
+  usedCategories: string[];
+  crisis: boolean;
+  conversationId: string;
+}
+
+export interface CompanionError {
+  error: string;
+  code: string;
+}
+
+export interface CompanionConversation {
+  kept: boolean;
+  /** @nullable */
+  conversationId: string | null;
+  messages: CompanionChatMessage[];
+}
+
+export interface CompanionConversationCreated {
+  kept: boolean;
+  conversationId: string;
+}
+
+export interface CompanionUsageTotals {
+  count: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheCreationInputTokens: number;
+  cacheReadInputTokens: number;
+  estimatedCostUsd: number;
+  averageCostPerReply: number;
+}
+
+export type CompanionUsagePersona = CompanionUsageTotals & {
+  userId: string;
+  displayName: string;
+};
+
+export interface CompanionUsageSummary {
+  totals: CompanionUsageTotals;
+  personas: CompanionUsagePersona[];
+}
+
 export type DemoUserParameter = typeof DemoUserParameter[keyof typeof DemoUserParameter];
 
 
