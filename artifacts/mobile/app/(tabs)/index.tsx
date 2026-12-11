@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { AppText } from '@/components/AppText';
 import { Page } from '@/components/Page';
 import { useColors } from '@/hooks/useColors';
@@ -29,6 +29,16 @@ export default function HomeScreen() {
     setSelectedFeeling(null);
     setCheckinMessage(null);
   }, [personaId]);
+
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setSelectedFeeling(null);
+        setCheckinMessage(null);
+      },
+      [],
+    ),
+  );
 
   const saveFeeling = (feeling: CheckinFeeling) => {
     setSelectedFeeling(feeling);

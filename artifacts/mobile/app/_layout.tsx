@@ -49,6 +49,7 @@ function RootLayoutNav() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="memory" />
+        <Stack.Screen name="check-in-history" />
         <Stack.Screen name="crisis" />
         <Stack.Screen name="lesson/[id]" />
         <Stack.Screen name="practice/[id]" />

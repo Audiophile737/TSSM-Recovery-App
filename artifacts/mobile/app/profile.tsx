@@ -9,7 +9,16 @@ import { useColors } from '@/hooks/useColors';
 import { useDemoPersona } from '@/contexts/DemoPersonaContext';
 
 const settings = [
-  { title: 'Privacy & Companion access', icon: 'shield' as const },
+  {
+    title: 'Privacy & Companion access',
+    icon: 'shield',
+    route: '/privacy',
+  },
+  {
+    title: 'Check-in history',
+    icon: 'clock',
+    route: '/check-in-history',
+  },
   { title: 'Text size', icon: 'type' as const },
   { title: 'Energy today (low / medium / good)', icon: 'battery' as const },
   { title: 'About', icon: 'info' as const },
@@ -17,7 +26,7 @@ const settings = [
     title: 'Appearance: Light (Dark and Match device coming later)',
     icon: 'sun' as const,
   },
-];
+] as const;
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -52,13 +61,17 @@ export default function ProfileScreen() {
               />
             </>
           );
-          return setting.title === 'Privacy & Companion access' ? (
+          return 'route' in setting ? (
             <Pressable
               key={setting.title}
               accessibilityRole="button"
-              accessibilityLabel="Privacy and Companion access"
-              testID="privacy-settings-link"
-              onPress={() => router.push('/privacy')}
+              accessibilityLabel={`Open ${setting.title}`}
+              testID={
+                setting.title === 'Check-in history'
+                  ? 'check-in-history-link'
+                  : 'privacy-settings-link'
+              }
+              onPress={() => router.push(setting.route)}
               style={({ pressed }) => [
                 rowStyle,
                 { opacity: pressed ? 0.75 : 1 },
