@@ -175,6 +175,15 @@ export interface CompanionMessageInput {
   history?: CompanionHistoryMessage[];
 }
 
+export interface CompanionIntroState {
+  /** @nullable */
+  seenAt: string | null;
+}
+
+export interface CompanionIntroUpdate {
+  seen: boolean;
+}
+
 export interface CompanionMessageResponse {
   reply: string;
   usedCategories: string[];

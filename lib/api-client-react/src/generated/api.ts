@@ -32,6 +32,8 @@ import type {
   CompanionConversation,
   CompanionConversationCreated,
   CompanionError,
+  CompanionIntroState,
+  CompanionIntroUpdate,
   CompanionMessageInput,
   CompanionMessageResponse,
   CompanionUsageSummary,
@@ -1151,6 +1153,179 @@ export function usePreviewCompanionContext<TData = Awaited<ReturnType<typeof pre
 
 
 
+
+export const getGetCompanionIntroUrl = () => {
+
+
+
+
+  return `/api/me/companion-intro`
+}
+
+/**
+ * @summary Get whether the demo persona has seen the Companion introduction
+ */
+export const getCompanionIntro = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompanionIntroState> => {
+
+  return customFetch<CompanionIntroState>(getGetCompanionIntroUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanionIntroQueryKey = () => {
+    return [
+    `/api/me/companion-intro`
+    ] as const;
+    }
+
+
+export const getGetCompanionIntroQueryOptions = <TData = Awaited<ReturnType<typeof getCompanionIntro>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanionIntroQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanionIntro>>> = ({ signal }) => getCompanionIntro({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanionIntroQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanionIntro>>>
+export type GetCompanionIntroQueryError = ErrorType<unknown>
+
+
+/** @summary Get whether the demo persona has seen the Companion introduction */
+export function useGetCompanionIntro<TData = Awaited<ReturnType<typeof getCompanionIntro>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionIntro>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionIntro>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get whether the demo persona has seen the Companion introduction */
+export function useGetCompanionIntro<TData = Awaited<ReturnType<typeof getCompanionIntro>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanionIntro>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanionIntro>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get whether the demo persona has seen the Companion introduction */
+export function useGetCompanionIntro<TData = Awaited<ReturnType<typeof getCompanionIntro>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get whether the demo persona has seen the Companion introduction */
+export function useGetCompanionIntro<TData = Awaited<ReturnType<typeof getCompanionIntro>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanionIntro>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanionIntroQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateCompanionIntroUrl = () => {
+
+
+
+
+  return `/api/me/companion-intro`
+}
+
+/**
+ * @summary Mark or reset the demo persona's Companion introduction
+ */
+export const updateCompanionIntro = async (companionIntroUpdate: CompanionIntroUpdate, options?: Parameters<typeof customFetch>[1]): Promise<CompanionIntroState> => {
+
+  return customFetch<CompanionIntroState>(getUpdateCompanionIntroUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(companionIntroUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateCompanionIntroMutationKey = () => ['updateCompanionIntro'] as const;
+
+export const getUpdateCompanionIntroMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompanionIntro>>, TError,UpdateCompanionIntroMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCompanionIntro>>, TError,UpdateCompanionIntroMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCompanionIntroMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCompanionIntro>>, UpdateCompanionIntroMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateCompanionIntro(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCompanionIntroMutationResult = NonNullable<Awaited<ReturnType<typeof updateCompanionIntro>>>
+    export type UpdateCompanionIntroMutationBody = BodyType<CompanionIntroUpdate>
+    export type UpdateCompanionIntroMutationError = ErrorType<void>
+    export type UpdateCompanionIntroMutationVariables = {data: BodyType<CompanionIntroUpdate>}
+
+    /** @summary Mark or reset the demo persona's Companion introduction */
+export const useUpdateCompanionIntro = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompanionIntro>>, TError,UpdateCompanionIntroMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCompanionIntro>>,
+        TError,
+        UpdateCompanionIntroMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCompanionIntroMutationOptions(options), queryClient);
+    }
 
 export const getSendCompanionMessageUrl = () => {
 

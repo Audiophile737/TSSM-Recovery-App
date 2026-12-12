@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
+  getGetCompanionIntroQueryKey,
   getGetCompanionConversationQueryKey,
   useCreateCompanionConversation,
+  useGetCompanionIntro,
   useGetCompanionConversation,
   useListCheckins,
   useSendCompanionMessage,
+  useUpdateCompanionIntro,
 } from "@workspace/api-client-react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   FlatList,
+  Keyboard,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -18,25 +23,21 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, AppTextInput } from "@/components/AppText";
 import { CompanionMessageBubble, type CompanionDisplayMessage } from "@/components/companion/CompanionMessageBubble";
+import {
+  CompanionIntroduction,
+  type CompanionIntroStage,
+} from "@/components/companion/CompanionIntroduction";
+import { CompanionStatusModal } from "@/components/companion/CompanionStatusModal";
 import { Page } from "@/components/Page";
-import { ScreenHeading } from "@/components/ScreenHeading";
 import { useDemoPersona } from "@/contexts/DemoPersonaContext";
 import { useColors } from "@/hooks/useColors";
 import { useQueryClient } from "@tanstack/react-query";
 
-const NEW_PERSONA_GREETING =
-  "Hi! I'm your TSSM Recovery Companion, an AI-powered guide. I'm here to help you explore The Safety Signal Method, better understand your experiences, and support your recovery journey through a calm, personalized approach. What brings you here today?";
-
-function createGreeting(
-  displayName: string,
-  isReturning: boolean,
-): CompanionDisplayMessage {
+function createGreeting(displayName: string): CompanionDisplayMessage {
   return {
     id: "local-greeting",
     role: "assistant",
-    text: isReturning
-      ? `Welcome back, ${displayName.split(/\s+/)[0]}. What would you like to talk about today?`
-      : NEW_PERSONA_GREETING,
+    text: `Welcome back, ${displayName.trim().split(/\s+/)[0]}. What would you like to talk about today?`,
     usedCategories: [],
     isGreeting: true,
   };
@@ -64,10 +65,20 @@ function newLocalId() {
 export default function CompanionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { personaId, displayName } = useDemoPersona();
   const listRef = useRef<FlatList<CompanionDisplayMessage>>(null);
   const previousPersona = useRef(personaId);
+  const lastAutoScrolledConversation = useRef<string | null>(null);
+  const nearEndRef = useRef(true);
+  const pendingScrollRef = useRef<
+    { type: "end" } | { type: "message"; id: string } | null
+  >(null);
+  const [introMode, setIntroMode] = useState<
+    "loading" | "hidden" | CompanionIntroStage
+  >("loading");
+  const [skipInitialGreeting, setSkipInitialGreeting] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     null,
   );
@@ -75,10 +86,19 @@ export default function CompanionScreen() {
     [],
   );
   const [input, setInput] = useState("");
+  const [inputHeight, setInputHeight] = useState(54);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [expandedUsed, setExpandedUsed] = useState<Record<string, boolean>>({});
   const [sendError, setSendError] = useState<string | null>(null);
+  const [introError, setIntroError] = useState<string | null>(null);
+  const [statusVisible, setStatusVisible] = useState(false);
+  const [showNewReply, setShowNewReply] = useState(false);
+  const [latestReplyId, setLatestReplyId] = useState<string | null>(null);
 
   const conversationQuery = useGetCompanionConversation({
+    query: { enabled: false },
+  });
+  const introQuery = useGetCompanionIntro({
     query: { enabled: false },
   });
   const checkinsQuery = useListCheckins(
@@ -86,13 +106,28 @@ export default function CompanionScreen() {
     { query: { enabled: false } },
   );
   const createConversation = useCreateCompanionConversation();
+  const updateIntro = useUpdateCompanionIntro();
   const sendMessage = useSendCompanionMessage();
   const retentionEnabled = conversationQuery.data?.kept === true;
 
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
   const refreshConversation = useCallback(() => {
     void conversationQuery.refetch();
+    void introQuery.refetch();
     void checkinsQuery.refetch();
-  }, [conversationQuery.refetch, checkinsQuery.refetch]);
+  }, [conversationQuery.refetch, introQuery.refetch, checkinsQuery.refetch]);
 
   useFocusEffect(
     useCallback(() => {
@@ -106,14 +141,55 @@ export default function CompanionScreen() {
     setActiveConversationId(null);
     setLocalMessages([]);
     setInput("");
+    setInputHeight(54);
     setExpandedUsed({});
     setSendError(null);
+    setIntroError(null);
+    setStatusVisible(false);
+    setShowNewReply(false);
+    setLatestReplyId(null);
+    setSkipInitialGreeting(false);
+    setIntroMode("loading");
+    nearEndRef.current = true;
+    pendingScrollRef.current = null;
   }, [personaId]);
+
+  useEffect(() => {
+    const seenAt = introQuery.data?.seenAt;
+    if (seenAt === undefined) return;
+    if (introMode === "loading") {
+      setIntroMode(seenAt === null ? "welcome" : "hidden");
+      return;
+    }
+    if (seenAt === null && introMode === "hidden") {
+      setSkipInitialGreeting(false);
+      setIntroMode("welcome");
+    }
+  }, [introMode, introQuery.data?.seenAt]);
 
   useEffect(() => {
     const id = conversationQuery.data?.conversationId ?? null;
     setActiveConversationId((current) => (current === id ? current : id));
   }, [conversationQuery.data?.conversationId]);
+
+  useEffect(() => {
+    const id = conversationQuery.data?.conversationId;
+    if (
+      !id ||
+      id === lastAutoScrolledConversation.current ||
+      !conversationQuery.data?.messages.length
+    ) {
+      return;
+    }
+    lastAutoScrolledConversation.current = id;
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({ animated: false });
+      nearEndRef.current = true;
+    });
+  }, [
+    conversationQuery.data?.conversationId,
+    conversationQuery.data?.messages.length,
+  ]);
 
   const savedMessages = useMemo(() => {
     const data = conversationQuery.data;
@@ -132,30 +208,70 @@ export default function CompanionScreen() {
     })) as CompanionDisplayMessage[];
   }, [activeConversationId, conversationQuery.data]);
 
-  const isReturning =
-    savedMessages.length > 0 || (checkinsQuery.data?.length ?? 0) > 0;
-  const visibleMessages =
-    savedMessages.length > 0 || localMessages.some((message) => !message.isGreeting)
-      ? [...savedMessages, ...localMessages]
-      : localMessages.length > 0
-        ? localMessages
-        : conversationQuery.isPending || checkinsQuery.isPending
-          ? []
-          : [createGreeting(displayName, isReturning)];
+  const hasMessages = savedMessages.length > 0 || localMessages.length > 0;
+  const showReturningGreeting =
+    !hasMessages &&
+    introMode === "hidden" &&
+    !skipInitialGreeting &&
+    introQuery.data?.seenAt != null;
+  const visibleMessages = hasMessages
+    ? [...savedMessages, ...localMessages]
+    : showReturningGreeting
+      ? [createGreeting(displayName)]
+      : [];
+  const latestReplyIndex = latestReplyId
+    ? visibleMessages.findIndex((message) => message.id === latestReplyId)
+    : -1;
 
   const ready =
     !conversationQuery.isPending &&
     !checkinsQuery.isPending &&
-    !conversationQuery.isError;
+    !conversationQuery.isError &&
+    !introQuery.isPending &&
+    !introQuery.isError;
+
+  const markIntroSeen = async (
+    nextStage: CompanionIntroStage | "hidden",
+  ) => {
+    if (updateIntro.isPending) return;
+    setIntroError(null);
+    try {
+      const updated = await updateIntro.mutateAsync({ data: { seen: true } });
+      queryClient.setQueryData(getGetCompanionIntroQueryKey(), updated);
+      setSkipInitialGreeting(true);
+      setIntroMode(nextStage);
+    } catch {
+      setIntroError("Couldn't save your introduction choice. Please try again.");
+      setIntroMode("welcome");
+    }
+  };
+
+  const openPrivacy = () => {
+    setStatusVisible(false);
+    router.push("/privacy");
+  };
+
+  const replayIntroduction = () => {
+    setStatusVisible(false);
+    setSkipInitialGreeting(false);
+    setIntroError(null);
+    setIntroMode("welcome");
+  };
 
   const startNewConversation = async () => {
-    if (createConversation.isPending || sendMessage.isPending) return;
+    if (
+      createConversation.isPending ||
+      sendMessage.isPending ||
+      introMode !== "hidden"
+    ) return;
     setSendError(null);
     try {
       const created = await createConversation.mutateAsync();
       setActiveConversationId(created.conversationId);
-      setLocalMessages([createGreeting(displayName, isReturning)]);
+      setLocalMessages([createGreeting(displayName)]);
       setExpandedUsed({});
+      setLatestReplyId(null);
+      setShowNewReply(false);
       if (created.kept) {
         await queryClient.invalidateQueries({
           queryKey: getGetCompanionConversationQueryKey(),
@@ -169,7 +285,12 @@ export default function CompanionScreen() {
 
   const handleSend = async () => {
     const messageText = input.trim();
-    if (!messageText || sendMessage.isPending || !ready) return;
+    if (
+      !messageText ||
+      sendMessage.isPending ||
+      !ready ||
+      introMode !== "hidden"
+    ) return;
 
     const priorHistory = visibleMessages
       .filter((message) => !message.isGreeting)
@@ -183,7 +304,11 @@ export default function CompanionScreen() {
     const beforeSendMessages = localMessages;
     setLocalMessages((current) => [...current, userMessage]);
     setInput("");
+    setInputHeight(54);
     setSendError(null);
+    setSkipInitialGreeting(true);
+    pendingScrollRef.current = { type: "end" };
+    setShowNewReply(false);
 
     try {
       const response = await sendMessage.mutateAsync({
@@ -202,21 +327,102 @@ export default function CompanionScreen() {
         crisis: response.crisis,
       };
       setLocalMessages((current) => [...current, assistantMessage]);
+      setLatestReplyId(assistantMessage.id);
+      if (nearEndRef.current) {
+        pendingScrollRef.current = {
+          type: "message",
+          id: assistantMessage.id,
+        };
+        setShowNewReply(false);
+      } else {
+        setShowNewReply(true);
+      }
 
       if (retentionEnabled) {
         await queryClient.invalidateQueries({
           queryKey: getGetCompanionConversationQueryKey(),
         });
-        await conversationQuery.refetch();
+        const refreshed = await conversationQuery.refetch();
         setLocalMessages([]);
+        pendingScrollRef.current = null;
+        const data = refreshed.data;
+        if (data?.conversationId) {
+          let savedReplyIndex = -1;
+          data.messages.forEach((message, index) => {
+            if (message.role === "assistant") savedReplyIndex = index;
+          });
+          if (savedReplyIndex >= 0) {
+            const savedReplyId = `saved-${data.conversationId}-${savedReplyIndex}`;
+            setLatestReplyId(savedReplyId);
+            if (nearEndRef.current) {
+              setShowNewReply(false);
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  listRef.current?.scrollToIndex({
+                    index: savedReplyIndex,
+                    viewPosition: 0,
+                    animated: true,
+                  });
+                  nearEndRef.current = true;
+                });
+              });
+            } else {
+              setShowNewReply(true);
+            }
+          }
+        }
       }
     } catch (error) {
       setLocalMessages(beforeSendMessages);
       setInput(messageText);
+      setInputHeight(54);
       setSendError(errorMessage(error));
+      pendingScrollRef.current = null;
     }
   };
 
+  const handleContentSizeChange = useCallback(() => {
+    const pending = pendingScrollRef.current;
+    if (!pending) return;
+    pendingScrollRef.current = null;
+    requestAnimationFrame(() => {
+      if (pending.type === "end") {
+        listRef.current?.scrollToEnd({ animated: true });
+        nearEndRef.current = true;
+        return;
+      }
+      const index = visibleMessages.findIndex(
+        (message) => message.id === pending.id,
+      );
+      if (index >= 0) {
+        listRef.current?.scrollToIndex({
+          index,
+          viewPosition: 0,
+          animated: true,
+        });
+      }
+    });
+  }, [visibleMessages]);
+
+  const jumpToLatestReply = () => {
+    if (latestReplyIndex < 0) return;
+    setShowNewReply(false);
+    listRef.current?.scrollToIndex({
+      index: latestReplyIndex,
+      viewPosition: 0,
+      animated: true,
+    });
+  };
+
+  const introVisible =
+    introMode === "welcome" || introMode === "tour" || introMode === "closing";
+  const savedStatus = conversationQuery.data?.kept === true;
+  const statusText =
+    conversationQuery.data?.kept === undefined
+      ? "AI guide · Checking saving"
+      : savedStatus
+        ? "AI guide · Saved"
+        : "AI guide · Not saved";
   const toggleUsed = (id: string) => {
     setExpandedUsed((current) => ({ ...current, [id]: !current[id] }));
   };
@@ -229,14 +435,23 @@ export default function CompanionScreen() {
         style={styles.screen}
       >
         <View style={styles.header}>
-          <View style={styles.headingWrap}>
-            <ScreenHeading title="Companion" />
-          </View>
+          <AppText
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[styles.heading, { color: colors.foreground }]}
+          >
+            Companion
+          </AppText>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Start a new conversation"
+            accessibilityLabel="New conversation"
             testID="new-companion-conversation"
-            disabled={createConversation.isPending || sendMessage.isPending}
+            disabled={
+              createConversation.isPending ||
+              sendMessage.isPending ||
+              introMode !== "hidden"
+            }
             onPress={() => void startNewConversation()}
             style={({ pressed }) => [
               styles.newConversationButton,
@@ -244,7 +459,9 @@ export default function CompanionScreen() {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
                 opacity:
-                  createConversation.isPending || sendMessage.isPending
+                  createConversation.isPending ||
+                  sendMessage.isPending ||
+                  introMode !== "hidden"
                     ? 0.55
                     : pressed
                       ? 0.75
@@ -252,25 +469,36 @@ export default function CompanionScreen() {
               },
             ]}
           >
-            <Feather name="plus" size={17} color={colors.teal} />
-            <AppText style={[styles.newConversationText, { color: colors.teal }]}>
-              New conversation
-            </AppText>
+            <Feather name="plus" size={21} color={colors.teal} />
           </Pressable>
         </View>
 
-        <AppText style={[styles.disclosure, { color: colors.mutedForeground }]}>
-          Your Recovery Companion is an AI guide, not a human or clinician.
-        </AppText>
-
-        {conversationQuery.data?.kept === false && (
-          <AppText style={[styles.retentionNote, { color: colors.mutedForeground }]}>
-            This conversation isn't being saved (you can change this in Privacy
-            &amp; Companion access).
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${statusText}. Open Companion details.`}
+          disabled={conversationQuery.data?.kept === undefined}
+          onPress={() => setStatusVisible(true)}
+          style={({ pressed }) => [
+            styles.statusButton,
+            {
+              opacity:
+                conversationQuery.data?.kept === undefined
+                  ? 0.55
+                  : pressed
+                    ? 0.7
+                    : 1,
+            },
+          ]}
+        >
+          <Feather name="info" size={14} color={colors.mutedForeground} />
+          <AppText style={[styles.statusText, { color: colors.mutedForeground }]}>
+            {statusText}
           </AppText>
-        )}
+        </Pressable>
 
-        {conversationQuery.isError || checkinsQuery.isError ? (
+        {conversationQuery.isError ||
+        checkinsQuery.isError ||
+        introQuery.isError ? (
           <View
             style={[
               styles.errorNotice,
@@ -306,56 +534,136 @@ export default function CompanionScreen() {
             </AppText>
           </View>
         )}
+        {introError && (
+          <View
+            accessibilityRole="alert"
+            style={[
+              styles.errorNotice,
+              { backgroundColor: colors.companion, borderColor: colors.border },
+            ]}
+          >
+            <AppText style={[styles.errorText, { color: colors.foreground }]}>
+              {introError}
+            </AppText>
+          </View>
+        )}
 
-        <FlatList
-          ref={listRef}
-          style={styles.messageList}
-          contentContainerStyle={styles.messageListContent}
-          data={[...visibleMessages].reverse()}
-          inverted
-          keyExtractor={(message) => message.id}
-          renderItem={({ item }) => (
-            <CompanionMessageBubble
-              message={item}
-              expanded={Boolean(expandedUsed[item.id])}
-              onToggleUsed={toggleUsed}
+        {introVisible ? (
+          <View style={styles.introArea}>
+            <CompanionIntroduction
+              stage={introMode as CompanionIntroStage}
+              displayName={displayName}
+              saved={savedStatus}
+              onShowMeAround={() => void markIntroSeen("tour")}
+              onJumpRightIn={() => void markIntroSeen("hidden")}
+              onSkip={() => setIntroMode("closing")}
+              onDone={() =>
+                setIntroMode((current) =>
+                  current === "tour" ? "closing" : "hidden",
+                )
+              }
+              onOpenPrivacy={openPrivacy}
             />
-          )}
-          ListHeaderComponent={
-            sendMessage.isPending ? (
-              <View
-                accessibilityLiveRegion="polite"
-                style={[
-                  styles.thinking,
-                  { backgroundColor: colors.companion },
-                ]}
-              >
-                <Feather name="message-circle" size={17} color={colors.teal} />
-                <AppText style={[styles.thinkingText, { color: colors.foreground }]}>
-                  Your Companion is thinking…
+          </View>
+        ) : (
+          <FlatList
+            ref={listRef}
+            style={styles.messageList}
+            contentContainerStyle={styles.messageListContent}
+            data={visibleMessages}
+            keyExtractor={(message) => message.id}
+            renderItem={({ item }) => (
+              <CompanionMessageBubble
+                message={item}
+                expanded={Boolean(expandedUsed[item.id])}
+                onToggleUsed={toggleUsed}
+              />
+            )}
+            ListEmptyComponent={
+              !ready ? (
+                <AppText style={[styles.loadingText, { color: colors.mutedForeground }]}>
+                  Getting your Companion ready…
                 </AppText>
-              </View>
-            ) : undefined
-          }
-          ListEmptyComponent={
-            conversationQuery.isPending || checkinsQuery.isPending ? (
-              <AppText style={[styles.loadingText, { color: colors.mutedForeground }]}>
-                Getting your Companion ready…
-              </AppText>
-            ) : undefined
-          }
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          accessibilityLabel="Companion conversation"
-        />
+              ) : undefined
+            }
+            ListFooterComponent={
+              sendMessage.isPending ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    styles.thinking,
+                    { backgroundColor: colors.companion },
+                  ]}
+                >
+                  <Feather name="message-circle" size={17} color={colors.teal} />
+                  <AppText style={[styles.thinkingText, { color: colors.foreground }]}>
+                    Your Companion is thinking…
+                  </AppText>
+                </View>
+              ) : undefined
+            }
+            onContentSizeChange={handleContentSizeChange}
+            onScroll={(event) => {
+              const { contentOffset, contentSize, layoutMeasurement } =
+                event.nativeEvent;
+              nearEndRef.current =
+                contentSize.height -
+                  (contentOffset.y + layoutMeasurement.height) <
+                72;
+              if (nearEndRef.current) setShowNewReply(false);
+            }}
+            scrollEventThrottle={16}
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({
+                offset: Math.max(0, averageItemLength * index),
+                animated: false,
+              });
+              requestAnimationFrame(() => {
+                listRef.current?.scrollToIndex({
+                  index,
+                  viewPosition: 0,
+                  animated: true,
+                });
+              });
+            }}
+            onTouchEnd={Keyboard.dismiss}
+            keyboardDismissMode={
+              Platform.OS === "ios" ? "interactive" : "on-drag"
+            }
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            accessibilityLabel="Companion conversation"
+          />
+        )}
+
+        {!introVisible && showNewReply && latestReplyIndex >= 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Jump to the beginning of the newest reply"
+            testID="jump-to-new-companion-reply"
+            onPress={jumpToLatestReply}
+            style={({ pressed }) => [
+              styles.newReplyButton,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: pressed ? 0.76 : 1,
+              },
+            ]}
+          >
+            <Feather name="arrow-down" size={16} color={colors.teal} />
+            <AppText style={[styles.newReplyText, { color: colors.teal }]}>
+              ↓ New reply
+            </AppText>
+          </Pressable>
+        )}
 
         <View
           style={[
             styles.composer,
             {
               borderTopColor: colors.border,
-              paddingBottom: Math.max(insets.bottom, 8),
+              paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 8),
             },
           ]}
         >
@@ -363,9 +671,27 @@ export default function CompanionScreen() {
             accessibilityLabel="Write a message to your Recovery Companion"
             testID="companion-message-input"
             value={input}
-            onChangeText={setInput}
-            editable={ready && !sendMessage.isPending}
+            onChangeText={(value) => {
+              setInput(value);
+              if (!value.trim()) {
+                setInputHeight(54);
+              } else {
+                setInputHeight(
+                  Math.max(54, Math.min(150, value.split("\n").length * 23 + 24)),
+                );
+              }
+            }}
+            onContentSizeChange={(event) => {
+              const contentHeight = event.nativeEvent.contentSize?.height;
+              if (input.trim() && typeof contentHeight === "number") {
+                setInputHeight(
+                  Math.max(54, Math.min(150, contentHeight + 26)),
+                );
+              }
+            }}
+            editable={ready && introMode === "hidden" && !sendMessage.isPending}
             multiline
+            scrollEnabled
             maxLength={5000}
             placeholder="Share whatever is on your mind…"
             placeholderTextColor={colors.mutedForeground}
@@ -377,6 +703,7 @@ export default function CompanionScreen() {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
                 color: colors.foreground,
+                height: inputHeight,
               },
             ]}
           />
@@ -384,7 +711,12 @@ export default function CompanionScreen() {
             accessibilityRole="button"
             accessibilityLabel="Send message"
             testID="send-companion-message"
-            disabled={!input.trim() || !ready || sendMessage.isPending}
+            disabled={
+              !input.trim() ||
+              !ready ||
+              introMode !== "hidden" ||
+              sendMessage.isPending
+            }
             onPress={() => void handleSend()}
             style={({ pressed }) => [
               styles.sendButton,
@@ -392,6 +724,7 @@ export default function CompanionScreen() {
                 backgroundColor: colors.teal,
                 opacity:
                   !input.trim() || !ready || sendMessage.isPending
+                    || introMode !== "hidden"
                     ? 0.55
                     : pressed
                       ? 0.75
@@ -410,6 +743,13 @@ export default function CompanionScreen() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      <CompanionStatusModal
+        visible={statusVisible}
+        saved={savedStatus}
+        onClose={() => setStatusVisible(false)}
+        onOpenPrivacy={openPrivacy}
+        onReplayIntroduction={replayIntroduction}
+      />
     </Page>
   );
 }
@@ -417,40 +757,50 @@ export default function CompanionScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    gap: 10,
-  },
-  header: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  headingWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  newConversationButton: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 15,
-    paddingHorizontal: 11,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
     gap: 4,
   },
-  newConversationText: {
-    fontSize: 15,
-    lineHeight: 20,
+  header: {
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  heading: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    fontSize: 27,
+    lineHeight: 34,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+  },
+  newConversationButton: {
+    width: 44,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statusButton: {
+    minHeight: 32,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 3,
+    marginTop: -4,
+  },
+  statusText: {
+    fontSize: 14,
+    lineHeight: 19,
     fontWeight: "600",
   },
-  disclosure: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  retentionNote: {
-    fontSize: 14,
-    lineHeight: 20,
+  introArea: {
+    flex: 1,
+    minHeight: 0,
+    width: "100%",
+    paddingVertical: 4,
   },
   messageList: {
     flex: 1,
@@ -458,8 +808,26 @@ const styles = StyleSheet.create({
   },
   messageListContent: {
     flexGrow: 1,
+    justifyContent: "flex-end",
     paddingVertical: 10,
     paddingHorizontal: 2,
+  },
+  newReplyButton: {
+    minHeight: 42,
+    alignSelf: "center",
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    marginBottom: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  newReplyText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
   },
   thinking: {
     minHeight: 42,
@@ -506,10 +874,10 @@ const styles = StyleSheet.create({
   },
   composer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 10,
+    paddingTop: 8,
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 9,
+    gap: 8,
   },
   input: {
     flex: 1,
@@ -517,14 +885,14 @@ const styles = StyleSheet.create({
     maxHeight: 150,
     borderWidth: 1,
     borderRadius: 17,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
     fontSize: 17,
     lineHeight: 23,
   },
   sendButton: {
-    minWidth: 86,
-    minHeight: 50,
+    minWidth: 78,
+    minHeight: 52,
     borderRadius: 16,
     paddingHorizontal: 12,
     flexDirection: "row",

@@ -19,6 +19,8 @@ export * from './companionConversationCreated';
 export * from './companionError';
 export * from './companionHistoryMessage';
 export * from './companionHistoryMessageRole';
+export * from './companionIntroState';
+export * from './companionIntroUpdate';
 export * from './companionMessageInput';
 export * from './companionMessageResponse';
 export * from './companionUsagePersona';

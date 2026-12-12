@@ -9,6 +9,9 @@ export const usersTable = pgTable("users", {
   displayName: text("display_name").notNull(),
   // This optional value belongs to the preferences_goals category.
   energyToday: energyTodayEnum("energy_today"),
+  companionIntroSeenAt: timestamp("companion_intro_seen_at", {
+    withTimezone: true,
+  }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

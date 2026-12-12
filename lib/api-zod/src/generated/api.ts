@@ -274,6 +274,34 @@ export const PreviewCompanionContextResponse = zod.object({
 
 
 /**
+ * @summary Get whether the demo persona has seen the Companion introduction
+ */
+export const GetCompanionIntroHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const GetCompanionIntroResponse = zod.object({
+  "seenAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Mark or reset the demo persona's Companion introduction
+ */
+export const UpdateCompanionIntroHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const UpdateCompanionIntroBody = zod.object({
+  "seen": zod.boolean()
+})
+
+export const UpdateCompanionIntroResponse = zod.object({
+  "seenAt": zod.coerce.date().nullable()
+})
+
+
+/**
  * @summary Send a message to the Recovery Companion
  */
 export const SendCompanionMessageHeader = zod.object({

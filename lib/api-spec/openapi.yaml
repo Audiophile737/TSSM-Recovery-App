@@ -244,6 +244,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ContextPreview"
+  /me/companion-intro:
+    get:
+      operationId: getCompanionIntro
+      tags: [companion]
+      summary: Get whether the demo persona has seen the Companion introduction
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200":
+          description: Companion introduction state for the demo persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionIntroState"
+    patch:
+      operationId: updateCompanionIntro
+      tags: [companion]
+      summary: Mark or reset the demo persona's Companion introduction
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanionIntroUpdate"
+      responses:
+        "200":
+          description: Updated Companion introduction state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanionIntroState"
+        "400":
+          description: Invalid Companion introduction update
+        "404":
+          description: Reset is available only in development
   /companion/message:
     post:
       operationId: sendCompanionMessage
@@ -450,6 +487,16 @@ components:
           maxItems: 60
           items:
             $ref: "#/components/schemas/CompanionHistoryMessage"
+    CompanionIntroState:
+      type: object
+      required: [seenAt]
+      properties:
+        seenAt: { type: ["string", "null"], format: date-time }
+    CompanionIntroUpdate:
+      type: object
+      required: [seen]
+      properties:
+        seen: { type: boolean }
     CompanionMessageResponse:
       type: object
       required: [reply, usedCategories, crisis, conversationId]
