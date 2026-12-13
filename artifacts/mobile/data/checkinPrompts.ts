@@ -18,11 +18,11 @@ export const checkinPrompts: Record<CheckinFeeling, CheckinPrompt[]> = {
     },
     {
       id: "struggling-2",
-      text: "Thank you for checking in, even on a difficult day. What has felt hardest so far, if you'd like to put it into words?",
+      text: "Thank you for checking in, even on a difficult day. Would you like to tell me what you are struggling with?",
     },
     {
       id: "struggling-3",
-      text: "I'm here with you. Is there anything that might bring you even a little comfort right now?",
+      text: "I'm here for you. Is there anything that I can do for you to comfort you right now?",
     },
     {
       id: "struggling-4",
@@ -30,51 +30,51 @@ export const checkinPrompts: Record<CheckinFeeling, CheckinPrompt[]> = {
     },
     {
       id: "struggling-5",
-      text: "Would you like to describe what you're noticing in your body or mind right now, without needing to fix anything?",
+      text: "Would you like to describe what you're noticing in your body or mind right now? Maybe I can help.",
     },
   ],
   low: [
     {
       id: "low-1",
-      text: "Thank you for being honest about how you're feeling. Is there anything that's been draining your energy lately?",
+      text: "Thank you for telling me how you're feeling. Is there anything specific that's been draining your energy lately?",
     },
     {
       id: "low-2",
-      text: "Low days can feel heavy. What's one small, kind thing you could offer yourself today?",
+      text: "Low days can feel heavy. What's one small, kind thing you could offer yourself right now?",
     },
     {
       id: "low-3",
-      text: "Would you like to share what's been on your mind as you've been feeling low?",
+      text: "Would you like to share what's been on your mind? Perhaps I can offer some support.",
     },
     {
       id: "low-4",
-      text: "What would a gentle pace look like for you today?",
+      text: "When you say you're feeling low, is it more that you're physically drained, emotionally down, or a little of both?",
     },
     {
       id: "low-5",
-      text: "Is there anything you've noticed about how today has unfolded, simply as an observation?",
+      text: "Have there been any moments lately when you've felt a little better, even briefly? If so, what was different about those times?",
     },
   ],
   okay: [
     {
       id: "okay-1",
-      text: "Okay is a perfectly good place to be. Is there anything you'd like to reflect on today?",
+      text: "Okay is a decent place to be. Is there anything you'd like to talk about? What sorts of things do you think could make it a “good” day?",
     },
     {
       id: "okay-2",
-      text: "What has today held so far, the easier moments and the harder ones?",
+      text: "What easy or hard moments have occurred today? Maybe we can figure out how to make more days “good” or even “great” for you.",
     },
     {
       id: "okay-3",
-      text: "Is there anything you're looking forward to, even something small?",
+      text: "Is there anything you're looking forward to, even something small? Maybe that will help lift you up a bit more.",
     },
     {
       id: "okay-4",
-      text: "How has your energy felt today compared with recent days?",
+      text: "How have your symptoms felt today compared with your average days? Is it a step in the right direction for you?",
     },
     {
       id: "okay-5",
-      text: "Is there anything on your mind you'd like to put into words?",
+      text: "Is there anything on your mind you'd like to talk to me about? Perhaps we can move towards feeling “good” or “great”.",
     },
   ],
   good: [
@@ -88,15 +88,15 @@ export const checkinPrompts: Record<CheckinFeeling, CheckinPrompt[]> = {
     },
     {
       id: "good-3",
-      text: "What's one moment from today you'd like to remember?",
+      text: "Fantastic! What’s one moment from today you'd like to remember?",
     },
     {
       id: "good-4",
-      text: "Good days are worth noticing. How does feeling good show up for you right now?",
+      text: "Good days are worth noticing. What does feeling good look like for you?",
     },
     {
       id: "good-5",
-      text: "Is there anything about today you'd like to savour?",
+      text: "So glad to hear it! Is there anything about today you'd like to share?",
     },
   ],
   great: [
@@ -106,7 +106,7 @@ export const checkinPrompts: Record<CheckinFeeling, CheckinPrompt[]> = {
     },
     {
       id: "great-2",
-      text: "I'm so glad you're feeling great. What would you like to remember about how today feels?",
+      text: "I'm so glad you're feeling great! What would you like to remember about how today feels?",
     },
     {
       id: "great-3",
@@ -114,11 +114,7 @@ export const checkinPrompts: Record<CheckinFeeling, CheckinPrompt[]> = {
     },
     {
       id: "great-4",
-      text: "What's something you've enjoyed or connected with today?",
-    },
-    {
-      id: "great-5",
-      text: "Is there something about today you'd like to celebrate?",
+      text: "Awesome to hear that! Is there something about today you'd like to celebrate?",
     },
   ],
 };
