@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CompanionHistoryMessage } from './companionHistoryMessage';
+import type { CompanionMessageInputCheckin } from './companionMessageInputCheckin';
 
 export interface CompanionMessageInput {
   /** @maxLength 100 */
@@ -17,4 +18,5 @@ export interface CompanionMessageInput {
   text: string;
   /** @maxItems 60 */
   history?: CompanionHistoryMessage[];
+  checkin?: CompanionMessageInputCheckin;
 }

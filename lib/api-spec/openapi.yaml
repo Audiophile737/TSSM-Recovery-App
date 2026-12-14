@@ -136,6 +136,32 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Checkin"
+  /checkins/{id}/reflection:
+    patch:
+      operationId: updateCheckinReflection
+      tags: [checkins]
+      summary: Save a reflection when check-in retention is allowed
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckinReflectionInput"
+      responses:
+        "200":
+          description: Saved or intentionally not saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckinReflectionResult"
+        "400":
+          description: Invalid reflection
   /memory:
     get:
       operationId: listMemoryNotes
@@ -340,6 +366,12 @@ paths:
       summary: Start a new Companion conversation
       parameters:
         - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanionConversationInput"
       responses:
         "200":
           description: New persistent or in-memory conversation id
@@ -431,6 +463,17 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Checkin"
             - type: "null"
+    CheckinReflectionInput:
+      type: object
+      required: [reflection, promptId]
+      properties:
+        reflection: { type: string, minLength: 1, maxLength: 2000 }
+        promptId: { type: string, minLength: 1, maxLength: 100 }
+    CheckinReflectionResult:
+      type: object
+      required: [saved]
+      properties:
+        saved: { type: boolean }
     MemoryNote:
       type: object
       required: [id, text, sourceCategories, createdAt, updatedAt]
@@ -487,6 +530,16 @@ components:
           maxItems: 60
           items:
             $ref: "#/components/schemas/CompanionHistoryMessage"
+        checkin:
+          type: object
+          required: [feeling, prompt]
+          properties:
+            feeling: { type: string, enum: [struggling, low, okay, good, great] }
+            prompt: { type: string, minLength: 1, maxLength: 500 }
+    CompanionConversationInput:
+      type: object
+      properties:
+        openingPrompt: { type: string, minLength: 1, maxLength: 500 }
     CompanionIntroState:
       type: object
       required: [seenAt]

@@ -10,11 +10,13 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { CrisisLink } from '@/components/CrisisLink';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 
 type PageProps = {
   children: ReactNode;
   crisisSupport?: boolean;
   scroll?: boolean;
+  keyboardAware?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
 };
 
@@ -22,6 +24,7 @@ export function Page({
   children,
   crisisSupport = false,
   scroll = true,
+  keyboardAware = false,
   contentContainerStyle,
 }: PageProps) {
   const colors = useColors();
@@ -40,17 +43,33 @@ export function Page({
       style={[styles.root, { backgroundColor: colors.background }, webInsets]}
     >
       {scroll ? (
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            contentContainerStyle,
-            { paddingBottom: crisisSupport ? 18 : 28 },
-          ]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {children}
-        </ScrollView>
+        keyboardAware ? (
+          <KeyboardAwareScrollViewCompat
+            style={styles.scroll}
+            contentContainerStyle={[
+              styles.content,
+              contentContainerStyle,
+              { paddingBottom: crisisSupport ? 18 : 28 },
+            ]}
+            bottomOffset={16}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </KeyboardAwareScrollViewCompat>
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.content,
+              contentContainerStyle,
+              { paddingBottom: crisisSupport ? 18 : 28 },
+            ]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        )
       ) : (
         <View style={[styles.fixedContent, contentContainerStyle]}>{children}</View>
       )}
@@ -61,6 +80,9 @@ export function Page({
 
 const styles = StyleSheet.create({
   root: {
+    flex: 1,
+  },
+  scroll: {
     flex: 1,
   },
   content: {

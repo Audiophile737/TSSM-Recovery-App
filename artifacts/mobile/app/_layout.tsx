@@ -21,6 +21,7 @@ import {
   DEMO_PERSONA_STORAGE_KEY,
   DemoPersonaProvider,
 } from '@/contexts/DemoPersonaContext';
+import { CompanionHandoffProvider } from '@/contexts/CompanionHandoffContext';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -81,7 +82,9 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <KeyboardProvider>
               <DemoPersonaProvider>
-                <RootLayoutNav />
+                <CompanionHandoffProvider>
+                  <RootLayoutNav />
+                </CompanionHandoffProvider>
               </DemoPersonaProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>

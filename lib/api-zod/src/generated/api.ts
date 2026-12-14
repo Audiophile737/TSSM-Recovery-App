@@ -173,6 +173,39 @@ export const ListCheckinsResponse = zod.array(ListCheckinsResponseItem)
 
 
 /**
+ * @summary Save a reflection when check-in retention is allowed
+ */
+export const updateCheckinReflectionPathIdMin = 1;
+
+
+
+export const UpdateCheckinReflectionParams = zod.object({
+  "id": zod.coerce.number().int().min(updateCheckinReflectionPathIdMin)
+})
+
+export const UpdateCheckinReflectionHeader = zod.object({
+  "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const updateCheckinReflectionBodyReflectionMin = 1;
+export const updateCheckinReflectionBodyReflectionMax = 2000;
+
+export const updateCheckinReflectionBodyPromptIdMin = 1;
+export const updateCheckinReflectionBodyPromptIdMax = 100;
+
+
+
+export const UpdateCheckinReflectionBody = zod.object({
+  "reflection": zod.string().min(updateCheckinReflectionBodyReflectionMin).max(updateCheckinReflectionBodyReflectionMax),
+  "promptId": zod.string().min(updateCheckinReflectionBodyPromptIdMin).max(updateCheckinReflectionBodyPromptIdMax)
+})
+
+export const UpdateCheckinReflectionResponse = zod.object({
+  "saved": zod.boolean()
+})
+
+
+/**
  * @summary List the demo persona's memory notes
  */
 export const ListMemoryNotesHeader = zod.object({
@@ -318,6 +351,9 @@ export const sendCompanionMessageBodyHistoryItemTextMax = 5000;
 
 export const sendCompanionMessageBodyHistoryMax = 60;
 
+export const sendCompanionMessageBodyCheckinPromptMin = 1;
+export const sendCompanionMessageBodyCheckinPromptMax = 500;
+
 
 
 export const SendCompanionMessageBody = zod.object({
@@ -326,7 +362,11 @@ export const SendCompanionMessageBody = zod.object({
   "history": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
   "text": zod.string().min(sendCompanionMessageBodyHistoryItemTextMin).max(sendCompanionMessageBodyHistoryItemTextMax)
-})).max(sendCompanionMessageBodyHistoryMax).optional()
+})).max(sendCompanionMessageBodyHistoryMax).optional(),
+  "checkin": zod.object({
+  "feeling": zod.enum(['struggling', 'low', 'okay', 'good', 'great']),
+  "prompt": zod.string().min(sendCompanionMessageBodyCheckinPromptMin).max(sendCompanionMessageBodyCheckinPromptMax)
+}).optional()
 })
 
 export const SendCompanionMessageResponse = zod.object({
@@ -361,6 +401,15 @@ export const GetCompanionConversationResponse = zod.object({
  */
 export const CreateCompanionConversationHeader = zod.object({
   "X-Demo-User": zod.enum(['alex', 'sam', 'jordan']).describe('Fictional demo persona id; this is not authentication.')
+})
+
+export const createCompanionConversationBodyOpeningPromptMin = 1;
+export const createCompanionConversationBodyOpeningPromptMax = 500;
+
+
+
+export const CreateCompanionConversationBody = zod.object({
+  "openingPrompt": zod.string().min(createCompanionConversationBodyOpeningPromptMin).max(createCompanionConversationBodyOpeningPromptMax).optional()
 })
 
 export const CreateCompanionConversationResponse = zod.object({

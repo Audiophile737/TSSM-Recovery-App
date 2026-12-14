@@ -120,6 +120,7 @@ test("the context block is sent to the model but never included in stored messag
     context,
     "Alex",
     "Only my words are stored",
+    { feeling: "good", prompt: "What has felt helpful today?" },
   );
   const contextBlock = requestMessages.at(-1).content[0].text;
   const storedRows = createStoredTurnRows(
@@ -134,6 +135,34 @@ test("the context block is sent to the model but never included in stored messag
     JSON.stringify(storedRows),
     /private summary|What this person has allowed you to use/,
   );
+  assert.doesNotMatch(
+    JSON.stringify(storedRows),
+    /What has felt helpful today\?|The person just checked in feeling/,
+  );
+});
+
+test("a check-in reflection turn includes its feeling and prompt in current context", async () => {
+  const { client, calls } = createMockClient();
+  await requestCompanionReply(
+    client,
+    config,
+    system,
+    [{ role: "assistant", text: "The check-in prompt" }],
+    { usedCategories: [], text: "" },
+    "Alex",
+    "My reflection",
+    {
+      feeling: "good",
+      prompt: "What has felt helpful today?",
+    },
+  );
+
+  const contextBlock = contextBlockFromRequest(calls[0]);
+  assert.match(
+    contextBlock,
+    /The person just checked in feeling Good and was asked: 'What has felt helpful today\?'/,
+  );
+  assert.equal(calls[0].messages.at(-1).content[1].text, "My reflection");
 });
 
 test("the Anthropic request uses the required beta fallback and no unsupported sampling settings", async () => {

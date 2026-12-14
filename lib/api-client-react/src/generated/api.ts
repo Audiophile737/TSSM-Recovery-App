@@ -29,8 +29,11 @@ import type {
   Checkin,
   CheckinCreated,
   CheckinInput,
+  CheckinReflectionInput,
+  CheckinReflectionResult,
   CompanionConversation,
   CompanionConversationCreated,
+  CompanionConversationInput,
   CompanionError,
   CompanionIntroState,
   CompanionIntroUpdate,
@@ -662,6 +665,79 @@ export function useListCheckins<TData = Awaited<ReturnType<typeof listCheckins>>
 
 
 
+
+export const getUpdateCheckinReflectionUrl = (id: number,) => {
+
+
+
+
+  return `/api/checkins/${id}/reflection`
+}
+
+/**
+ * @summary Save a reflection when check-in retention is allowed
+ */
+export const updateCheckinReflection = async (id: number,
+    checkinReflectionInput: CheckinReflectionInput, options?: Parameters<typeof customFetch>[1]): Promise<CheckinReflectionResult> => {
+
+  return customFetch<CheckinReflectionResult>(getUpdateCheckinReflectionUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(checkinReflectionInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateCheckinReflectionMutationKey = () => ['updateCheckinReflection'] as const;
+
+export const getUpdateCheckinReflectionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCheckinReflection>>, TError,UpdateCheckinReflectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCheckinReflection>>, TError,UpdateCheckinReflectionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCheckinReflectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCheckinReflection>>, UpdateCheckinReflectionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCheckinReflection(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCheckinReflectionMutationResult = NonNullable<Awaited<ReturnType<typeof updateCheckinReflection>>>
+    export type UpdateCheckinReflectionMutationBody = BodyType<CheckinReflectionInput>
+    export type UpdateCheckinReflectionMutationError = ErrorType<void>
+    export type UpdateCheckinReflectionMutationVariables = {id: number;data: BodyType<CheckinReflectionInput>}
+
+    /** @summary Save a reflection when check-in retention is allowed */
+export const useUpdateCheckinReflection = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCheckinReflection>>, TError,UpdateCheckinReflectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCheckinReflection>>,
+        TError,
+        UpdateCheckinReflectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCheckinReflectionMutationOptions(options), queryClient);
+    }
 
 export const getListMemoryNotesUrl = () => {
 
@@ -1511,14 +1587,14 @@ export const getCreateCompanionConversationUrl = () => {
 /**
  * @summary Start a new Companion conversation
  */
-export const createCompanionConversation = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompanionConversationCreated> => {
+export const createCompanionConversation = async (companionConversationInput: CompanionConversationInput, options?: Parameters<typeof customFetch>[1]): Promise<CompanionConversationCreated> => {
 
   return customFetch<CompanionConversationCreated>(getCreateCompanionConversationUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(companionConversationInput)
   }
 );}
 
@@ -1529,8 +1605,8 @@ export const createCompanionConversation = async ( options?: Parameters<typeof c
 export const getCreateCompanionConversationMutationKey = () => ['createCompanionConversation'] as const;
 
 export const getCreateCompanionConversationMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,CreateCompanionConversationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,CreateCompanionConversationMutationVariables, TContext> => {
 
 const mutationKey = getCreateCompanionConversationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -1542,10 +1618,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompanionConversation>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompanionConversation>>, CreateCompanionConversationMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  createCompanionConversation(requestOptions)
+          return  createCompanionConversation(data,requestOptions)
         }
 
 
@@ -1556,17 +1632,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateCompanionConversationMutationResult = NonNullable<Awaited<ReturnType<typeof createCompanionConversation>>>
-
+    export type CreateCompanionConversationMutationBody = BodyType<CompanionConversationInput>
     export type CreateCompanionConversationMutationError = ErrorType<unknown>
-
+    export type CreateCompanionConversationMutationVariables = {data: BodyType<CompanionConversationInput>}
 
     /** @summary Start a new Companion conversation */
 export const useCreateCompanionConversation = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanionConversation>>, TError,CreateCompanionConversationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCompanionConversation>>,
         TError,
-        void,
+        CreateCompanionConversationMutationVariables,
         TContext
       > => {
       return useMutation(getCreateCompanionConversationMutationOptions(options), queryClient);

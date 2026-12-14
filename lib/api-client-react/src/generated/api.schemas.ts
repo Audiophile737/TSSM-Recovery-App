@@ -106,6 +106,23 @@ export interface CheckinCreated {
   checkin?: Checkin | null;
 }
 
+export interface CheckinReflectionInput {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  reflection: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  promptId: string;
+}
+
+export interface CheckinReflectionResult {
+  saved: boolean;
+}
+
 export interface MemoryNote {
   id: number;
   text: string;
@@ -163,6 +180,26 @@ export interface CompanionChatMessage {
   createdAt: string;
 }
 
+export type CompanionMessageInputCheckinFeeling = typeof CompanionMessageInputCheckinFeeling[keyof typeof CompanionMessageInputCheckinFeeling];
+
+
+export const CompanionMessageInputCheckinFeeling = {
+  struggling: 'struggling',
+  low: 'low',
+  okay: 'okay',
+  good: 'good',
+  great: 'great',
+} as const;
+
+export type CompanionMessageInputCheckin = {
+  feeling: CompanionMessageInputCheckinFeeling;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  prompt: string;
+};
+
 export interface CompanionMessageInput {
   /** @maxLength 100 */
   conversationId?: string;
@@ -173,6 +210,15 @@ export interface CompanionMessageInput {
   text: string;
   /** @maxItems 60 */
   history?: CompanionHistoryMessage[];
+  checkin?: CompanionMessageInputCheckin;
+}
+
+export interface CompanionConversationInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  openingPrompt?: string;
 }
 
 export interface CompanionIntroState {

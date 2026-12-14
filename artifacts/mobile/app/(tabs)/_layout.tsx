@@ -51,7 +51,8 @@ export default function TabLayout() {
           options={{
             title: tab.title,
             tabBarAccessibilityLabel: `${tab.title} tab`,
-            tabBarHideOnKeyboard: tab.name === 'companion',
+            tabBarHideOnKeyboard:
+              tab.name === 'companion' || tab.name === 'index',
             tabBarLabel: ({ color }) => (
               <AppText
                 numberOfLines={1}

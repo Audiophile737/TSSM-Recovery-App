@@ -7,10 +7,15 @@ import {
   ListCheckinsHeader,
   ListCheckinsQueryParams,
   ListCheckinsResponse,
+  UpdateCheckinReflectionBody,
+  UpdateCheckinReflectionHeader,
+  UpdateCheckinReflectionParams,
+  UpdateCheckinReflectionResponse,
 } from "@workspace/api-zod";
 import { checkinsTable, db, permissionsTable } from "@workspace/db";
 import { getDemoUserId } from "../middlewares/demo-user";
 import { ensurePermissionRows } from "../lib/permissions";
+import { saveReflectionWhenAllowed } from "../lib/checkin-reflection-policy";
 
 const router: IRouter = Router();
 
@@ -81,6 +86,58 @@ router.get("/checkins", async (req, res): Promise<void> => {
     createdAt: row.createdAt.toISOString(),
   }));
   res.json(ListCheckinsResponse.parse(response));
+});
+
+router.patch("/checkins/:id/reflection", async (req, res): Promise<void> => {
+  UpdateCheckinReflectionHeader.parse({ "X-Demo-User": req.get("X-Demo-User") });
+  const params = UpdateCheckinReflectionParams.safeParse(req.params);
+  const body = UpdateCheckinReflectionBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Invalid reflection." });
+    return;
+  }
+
+  const userId = getDemoUserId(req);
+  await ensurePermissionRows(userId);
+  const result = await db.transaction(async (tx) => {
+    const [permission] = await tx
+      .select({ keepAllowed: permissionsTable.keepAllowed })
+      .from(permissionsTable)
+      .where(
+        and(
+          eq(permissionsTable.userId, userId),
+          eq(permissionsTable.categoryId, "checkins"),
+        ),
+      )
+      .for("update")
+      .limit(1);
+
+    return saveReflectionWhenAllowed(
+      permission?.keepAllowed === true,
+      async () => {
+        const [updated] = await tx
+          .update(checkinsTable)
+          .set({
+            reflection: body.data.reflection,
+            promptId: body.data.promptId,
+          })
+          .where(
+            and(
+              eq(checkinsTable.id, params.data.id),
+              eq(checkinsTable.userId, userId),
+            ),
+          )
+          .returning({ id: checkinsTable.id });
+        return updated ?? null;
+      },
+    );
+  });
+
+  res.json(
+    UpdateCheckinReflectionResponse.parse({
+      saved: result.saved && result.value !== null,
+    }),
+  );
 });
 
 export default router;

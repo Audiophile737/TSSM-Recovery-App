@@ -11,6 +11,7 @@ export type CompanionDisplayMessage = {
   usedCategories?: string[];
   crisis?: boolean;
   isGreeting?: boolean;
+  isCheckinPrompt?: boolean;
 };
 
 type Props = {
@@ -55,7 +56,7 @@ export function CompanionMessageBubble({
           {message.text}
         </AppText>
       </View>
-      {!isUser && (
+      {!isUser && !message.isCheckinPrompt && (
         <View style={styles.usedBlock}>
           <Pressable
             accessibilityRole="button"

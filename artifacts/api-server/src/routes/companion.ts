@@ -11,6 +11,7 @@ import {
 import { Router, type IRouter } from "express";
 import {
   CreateCompanionConversationHeader,
+  CreateCompanionConversationBody,
   CreateCompanionConversationResponse,
   GetCompanionConversationHeader,
   GetCompanionConversationResponse,
@@ -251,6 +252,11 @@ router.get("/companion/context-preview", async (req, res): Promise<void> => {
 
 router.post("/companion/conversation/new", async (req, res): Promise<void> => {
   parseDemoHeader(req, CreateCompanionConversationHeader);
+  const body = CreateCompanionConversationBody.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({ error: "Invalid conversation request." });
+    return;
+  }
   const userId = getDemoUserId(req);
   const kept = await conversationRetentionAllowed(userId);
   if (!kept) {
@@ -263,10 +269,21 @@ router.post("/companion/conversation/new", async (req, res): Promise<void> => {
     return;
   }
 
-  const [conversation] = await db
-    .insert(conversationsTable)
-    .values({ userId })
-    .returning({ id: conversationsTable.id });
+  const conversation = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(conversationsTable)
+      .values({ userId })
+      .returning({ id: conversationsTable.id });
+    if (created && body.data.openingPrompt) {
+      await tx.insert(messagesTable).values({
+        conversationId: created.id,
+        role: "assistant",
+        text: body.data.openingPrompt,
+        usedCategories: [],
+      });
+    }
+    return created;
+  });
   if (!conversation) {
     res.status(500).json({ error: "Something went wrong." });
     return;
@@ -407,6 +424,7 @@ router.post("/companion/message", async (req, res): Promise<void> => {
       context,
       firstName,
       body.data.text,
+      body.data.checkin,
     );
     const usedCategories = categoryNames(context.usedCategories);
     const estimate = costEstimate(result.model, result);

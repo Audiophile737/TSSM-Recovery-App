@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
   getGetCompanionIntroQueryKey,
@@ -30,6 +30,10 @@ import {
 import { CompanionStatusModal } from "@/components/companion/CompanionStatusModal";
 import { Page } from "@/components/Page";
 import { useDemoPersona } from "@/contexts/DemoPersonaContext";
+import {
+  useCompanionHandoff,
+  type CheckinCompanionHandoff,
+} from "@/contexts/CompanionHandoffContext";
 import { useColors } from "@/hooks/useColors";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -68,8 +72,14 @@ export default function CompanionScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { personaId, displayName } = useDemoPersona();
+  const { take: takeHandoff } = useCompanionHandoff();
   const listRef = useRef<FlatList<CompanionDisplayMessage>>(null);
+  const inputRef = useRef<React.ComponentRef<typeof AppTextInput>>(null);
   const previousPersona = useRef(personaId);
+  const introSuppressedRef = useRef(false);
+  const handoffTargetRef = useRef<string | null>(null);
+  const handoffProcessedRef = useRef(false);
+  const activeCheckinPromptRef = useRef<string | null>(null);
   const lastAutoScrolledConversation = useRef<string | null>(null);
   const nearEndRef = useRef(true);
   const pendingScrollRef = useRef<
@@ -82,6 +92,11 @@ export default function CompanionScreen() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     null,
   );
+  const [activeConversationKept, setActiveConversationKept] = useState<
+    boolean | null
+  >(null);
+  const [pendingHandoff, setPendingHandoff] =
+    useState<CheckinCompanionHandoff | null>(null);
   const [localMessages, setLocalMessages] = useState<CompanionDisplayMessage[]>(
     [],
   );
@@ -108,7 +123,8 @@ export default function CompanionScreen() {
   const createConversation = useCreateCompanionConversation();
   const updateIntro = useUpdateCompanionIntro();
   const sendMessage = useSendCompanionMessage();
-  const retentionEnabled = conversationQuery.data?.kept === true;
+  const retentionEnabled =
+    activeConversationKept ?? (conversationQuery.data?.kept === true);
 
   useEffect(() => {
     const showEvent =
@@ -131,14 +147,39 @@ export default function CompanionScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      const handoff = takeHandoff(personaId);
+      if (handoff) {
+        introSuppressedRef.current = true;
+        handoffTargetRef.current = handoff.conversationId;
+        handoffProcessedRef.current = false;
+        setPendingHandoff(handoff);
+        setIntroMode("hidden");
+        setSkipInitialGreeting(true);
+      } else {
+        introSuppressedRef.current = false;
+        handoffTargetRef.current = null;
+      }
       refreshConversation();
-    }, [refreshConversation]),
+      return () => {
+        introSuppressedRef.current = false;
+        handoffTargetRef.current = null;
+        handoffProcessedRef.current = false;
+        setPendingHandoff(null);
+        setIntroMode("loading");
+      };
+    }, [personaId, refreshConversation, takeHandoff]),
   );
 
   useEffect(() => {
     if (previousPersona.current === personaId) return;
     previousPersona.current = personaId;
+    introSuppressedRef.current = false;
+    handoffTargetRef.current = null;
+    handoffProcessedRef.current = false;
+    activeCheckinPromptRef.current = null;
     setActiveConversationId(null);
+    setActiveConversationKept(null);
+    setPendingHandoff(null);
     setLocalMessages([]);
     setInput("");
     setInputHeight(54);
@@ -161,7 +202,11 @@ export default function CompanionScreen() {
       setIntroMode(seenAt === null ? "welcome" : "hidden");
       return;
     }
-    if (seenAt === null && introMode === "hidden") {
+    if (
+      seenAt === null &&
+      introMode === "hidden" &&
+      !introSuppressedRef.current
+    ) {
       setSkipInitialGreeting(false);
       setIntroMode("welcome");
     }
@@ -169,8 +214,12 @@ export default function CompanionScreen() {
 
   useEffect(() => {
     const id = conversationQuery.data?.conversationId ?? null;
+    if (handoffTargetRef.current && id !== handoffTargetRef.current) return;
     setActiveConversationId((current) => (current === id ? current : id));
-  }, [conversationQuery.data?.conversationId]);
+    if (conversationQuery.data) {
+      setActiveConversationKept(conversationQuery.data.kept);
+    }
+  }, [conversationQuery.data?.conversationId, conversationQuery.data?.kept]);
 
   useEffect(() => {
     const id = conversationQuery.data?.conversationId;
@@ -191,31 +240,41 @@ export default function CompanionScreen() {
     conversationQuery.data?.messages.length,
   ]);
 
-  const savedMessages = useMemo(() => {
-    const data = conversationQuery.data;
-    if (
-      data?.kept !== true ||
-      !data.conversationId ||
-      data.conversationId !== activeConversationId
-    ) {
-      return [];
-    }
-    return data.messages.map((message, index) => ({
-      id: `saved-${data.conversationId}-${index}`,
-      role: message.role,
-      text: message.text,
-      usedCategories: message.usedCategories,
-    })) as CompanionDisplayMessage[];
-  }, [activeConversationId, conversationQuery.data]);
+  const conversationData = conversationQuery.data;
+  const savedMessages =
+    conversationData?.kept === true &&
+    conversationData.conversationId &&
+    conversationData.conversationId === activeConversationId
+      ? (conversationData.messages.map((message, index) => ({
+          id: `saved-${conversationData.conversationId}-${index}`,
+          role: message.role,
+          text: message.text,
+          usedCategories: message.usedCategories,
+          isCheckinPrompt:
+            index === 0 &&
+            message.role === "assistant" &&
+            message.text === activeCheckinPromptRef.current,
+        })) as CompanionDisplayMessage[])
+      : [];
 
-  const hasMessages = savedMessages.length > 0 || localMessages.length > 0;
+  const displayLocalMessages = localMessages.filter(
+    (message) =>
+      !(
+        message.isCheckinPrompt &&
+        savedMessages.some(
+          (saved) => saved.role === "assistant" && saved.text === message.text,
+        )
+      ),
+  );
+  const hasMessages =
+    savedMessages.length > 0 || displayLocalMessages.length > 0;
   const showReturningGreeting =
     !hasMessages &&
     introMode === "hidden" &&
     !skipInitialGreeting &&
     introQuery.data?.seenAt != null;
   const visibleMessages = hasMessages
-    ? [...savedMessages, ...localMessages]
+    ? [...savedMessages, ...displayLocalMessages]
     : showReturningGreeting
       ? [createGreeting(displayName)]
       : [];
@@ -229,6 +288,151 @@ export default function CompanionScreen() {
     !conversationQuery.isError &&
     !introQuery.isPending &&
     !introQuery.isError;
+
+  useEffect(() => {
+    const handoff = pendingHandoff;
+    if (
+      !handoff ||
+      !ready ||
+      handoffProcessedRef.current ||
+      (handoff.kept &&
+        conversationQuery.data?.conversationId !== handoff.conversationId)
+    ) {
+      return;
+    }
+
+    handoffProcessedRef.current = true;
+    setPendingHandoff(null);
+    setActiveConversationId(handoff.conversationId);
+    setActiveConversationKept(handoff.kept);
+    activeCheckinPromptRef.current = handoff.prompt.text;
+    setSkipInitialGreeting(true);
+    setIntroMode("hidden");
+    setSendError(null);
+    setExpandedUsed({});
+    setLatestReplyId(null);
+    setShowNewReply(false);
+    nearEndRef.current = true;
+
+    const promptMessage: CompanionDisplayMessage = {
+      id: newLocalId(),
+      role: "assistant",
+      text: handoff.prompt.text,
+      usedCategories: [],
+      isCheckinPrompt: true,
+    };
+    const openingIsSaved =
+      handoff.kept &&
+      conversationQuery.data?.messages.some(
+        (message) =>
+          message.role === "assistant" &&
+          message.text === handoff.prompt.text,
+      );
+    const openingMessages = openingIsSaved ? [] : [promptMessage];
+
+    if (!handoff.reflection) {
+      setLocalMessages(openingMessages);
+      setInput("");
+      pendingScrollRef.current = { type: "end" };
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => inputRef.current?.focus());
+      });
+      return;
+    }
+
+    const userMessage: CompanionDisplayMessage = {
+      id: newLocalId(),
+      role: "user",
+      text: handoff.reflection,
+    };
+    setLocalMessages([...openingMessages, userMessage]);
+    setInput("");
+    pendingScrollRef.current = { type: "end" };
+
+    void (async () => {
+      try {
+        const response = await sendMessage.mutateAsync({
+          data: {
+            conversationId: handoff.conversationId,
+            text: handoff.reflection,
+            checkin: {
+              feeling: handoff.feeling,
+              prompt: handoff.prompt.text,
+            },
+            ...(!handoff.kept
+              ? {
+                  history: [
+                    { role: "assistant" as const, text: handoff.prompt.text },
+                  ],
+                }
+              : {}),
+          },
+        });
+        setActiveConversationId(response.conversationId);
+        const replyMessage: CompanionDisplayMessage = {
+          id: newLocalId(),
+          role: "assistant",
+          text: response.reply,
+          usedCategories: response.usedCategories,
+          crisis: response.crisis,
+        };
+        setLocalMessages((current) => [...current, replyMessage]);
+        setLatestReplyId(replyMessage.id);
+        if (nearEndRef.current) {
+          pendingScrollRef.current = { type: "message", id: replyMessage.id };
+          setShowNewReply(false);
+        } else {
+          setShowNewReply(true);
+        }
+
+        if (handoff.kept) {
+          await queryClient.invalidateQueries({
+            queryKey: getGetCompanionConversationQueryKey(),
+          });
+          const refreshed = await conversationQuery.refetch();
+          setLocalMessages([]);
+          pendingScrollRef.current = null;
+          const data = refreshed.data;
+          if (data?.conversationId) {
+            let savedReplyIndex = -1;
+            data.messages.forEach((message, index) => {
+              if (message.role === "assistant") savedReplyIndex = index;
+            });
+            if (savedReplyIndex >= 0) {
+              const savedReplyId = `saved-${data.conversationId}-${savedReplyIndex}`;
+              setLatestReplyId(savedReplyId);
+              if (nearEndRef.current) {
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    listRef.current?.scrollToIndex({
+                      index: savedReplyIndex,
+                      viewPosition: 0,
+                      animated: true,
+                    });
+                    nearEndRef.current = true;
+                  });
+                });
+              } else {
+                setShowNewReply(true);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        setLocalMessages(openingMessages);
+        setInput(handoff.reflection);
+        setSendError(errorMessage(error));
+        pendingScrollRef.current = null;
+      }
+    })();
+  }, [
+    pendingHandoff,
+    ready,
+    conversationQuery.data,
+    conversationQuery.refetch,
+    queryClient,
+    sendMessage.mutateAsync,
+  ]);
 
   const markIntroSeen = async (
     nextStage: CompanionIntroStage | "hidden",
@@ -266,8 +470,10 @@ export default function CompanionScreen() {
     ) return;
     setSendError(null);
     try {
-      const created = await createConversation.mutateAsync();
+      const created = await createConversation.mutateAsync({ data: {} });
       setActiveConversationId(created.conversationId);
+      setActiveConversationKept(created.kept);
+      activeCheckinPromptRef.current = null;
       setLocalMessages([createGreeting(displayName)]);
       setExpandedUsed({});
       setLatestReplyId(null);
@@ -668,6 +874,7 @@ export default function CompanionScreen() {
           ]}
         >
           <AppTextInput
+            ref={inputRef}
             accessibilityLabel="Write a message to your Recovery Companion"
             testID="companion-message-input"
             value={input}

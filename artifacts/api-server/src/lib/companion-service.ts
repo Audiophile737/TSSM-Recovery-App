@@ -10,6 +10,11 @@ export type CompanionContext = {
   text: string;
 };
 
+export type CheckinTurnContext = {
+  feeling: "struggling" | "low" | "okay" | "good" | "great";
+  prompt: string;
+};
+
 export type StoredTurnRow = {
   role: "user" | "assistant";
   text: string;
@@ -40,15 +45,24 @@ export type CompanionSystemBlocks = NonNullable<
 export function buildNewUserContextBlock(
   context: CompanionContext,
   firstName: string,
+  checkin?: CheckinTurnContext,
 ): string {
   const allowedContext = context.text.trim()
     ? context.text.trim()
     : "Nothing has been shared; rely on this conversation only.";
-  return [
+  const sections = [
     "What this person has allowed you to use (current, from the app):",
     allowedContext,
     `Demo persona: ${firstName}.`,
-  ].join("\n");
+  ];
+  if (checkin) {
+    const feeling =
+      checkin.feeling.charAt(0).toUpperCase() + checkin.feeling.slice(1);
+    sections.push(
+      `The person just checked in feeling ${feeling} and was asked: '${checkin.prompt}'`,
+    );
+  }
+  return sections.join("\n");
 }
 
 export function buildCompanionMessages(
@@ -56,6 +70,7 @@ export function buildCompanionMessages(
   context: CompanionContext,
   firstName: string,
   userText: string,
+  checkin?: CheckinTurnContext,
 ): NonNullable<CreateParams["messages"]> {
   const previousMessages = history.map(({ role, text }) => ({
     role,
@@ -68,7 +83,7 @@ export function buildCompanionMessages(
       content: [
         {
           type: "text",
-          text: buildNewUserContextBlock(context, firstName),
+          text: buildNewUserContextBlock(context, firstName, checkin),
         },
         { type: "text", text: userText },
       ],
@@ -117,6 +132,7 @@ export async function requestCompanionReply(
   context: CompanionContext,
   firstName: string,
   userText: string,
+  checkin?: CheckinTurnContext,
 ): Promise<CompanionModelResult> {
   const response: CreateResponse = await client.beta.messages.create({
     model: config.model,
@@ -125,7 +141,13 @@ export async function requestCompanionReply(
     fallbacks: "default",
     output_config: { effort: config.effort },
     system,
-    messages: buildCompanionMessages(history, context, firstName, userText),
+    messages: buildCompanionMessages(
+      history,
+      context,
+      firstName,
+      userText,
+      checkin,
+    ),
   });
 
   const refused = response.stop_reason === "refusal";

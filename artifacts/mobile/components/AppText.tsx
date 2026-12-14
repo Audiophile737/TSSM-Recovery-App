@@ -16,12 +16,16 @@ export function AppText(props: AppTextProps) {
   );
 }
 
-export function AppTextInput(props: AppTextInputProps) {
+export const AppTextInput = React.forwardRef<
+  React.ComponentRef<typeof NativeTextInput>,
+  AppTextInputProps
+>(function AppTextInput(props, ref) {
   return (
     <NativeTextInput
+      ref={ref}
       {...props}
       allowFontScaling
       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
     />
   );
-}
+});
