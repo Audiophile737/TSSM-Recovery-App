@@ -97,18 +97,18 @@ const styles = StyleSheet.create({
     marginVertical: 7,
   },
   bubble: {
-    maxWidth: "92%",
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    maxWidth: "94%",
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.045,
     shadowRadius: 7,
     elevation: 1,
   },
   messageText: {
-    fontSize: 17,
-    lineHeight: 25,
+    fontSize: 16,
+    lineHeight: 23,
   },
   usedBlock: {
     alignSelf: "flex-start",
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   usedLink: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 5,
   },

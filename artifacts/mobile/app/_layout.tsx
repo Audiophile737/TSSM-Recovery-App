@@ -47,6 +47,8 @@ function RootLayoutNav() {
         }}
       >
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="companion/chat" />
+        <Stack.Screen name="checkin/reflect" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="memory" />

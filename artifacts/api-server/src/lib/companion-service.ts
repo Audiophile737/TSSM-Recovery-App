@@ -59,7 +59,7 @@ export function buildNewUserContextBlock(
     const feeling =
       checkin.feeling.charAt(0).toUpperCase() + checkin.feeling.slice(1);
     sections.push(
-      `The person just checked in feeling ${feeling} and was asked: '${checkin.prompt}'`,
+      `The person just checked in feeling ${feeling} and was asked: '${checkin.prompt}'. Their reply follows. Respond warmly and specifically to what they actually shared, in a few short sentences. Don't launch into generic advice, lists, or a series of questions; at most one gentle, open question, and only if it feels natural. It's fine to simply acknowledge and reflect back.`,
     );
   }
   return sections.join("\n");
@@ -104,6 +104,25 @@ export function createStoredTurnRows(
       usedCategories: [...usedCategoryIds],
     },
   ];
+}
+
+export function buildCompanionReplyLogMetadata(input: {
+  userId: string;
+  conversationId: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  usedCategories: readonly string[];
+}) {
+  return {
+    event: "companion_reply",
+    userId: input.userId,
+    conversationId: input.conversationId,
+    inputTokens: input.inputTokens,
+    outputTokens: input.outputTokens,
+    costUsd: input.costUsd,
+    usedCategories: [...input.usedCategories],
+  };
 }
 
 export function isCrisisMessage(text: string): boolean {

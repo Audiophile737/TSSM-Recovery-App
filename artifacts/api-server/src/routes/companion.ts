@@ -40,6 +40,7 @@ import {
   MODEL_PRICES_PER_MILLION,
 } from "../lib/companion-runtime";
 import {
+  buildCompanionReplyLogMetadata,
   createStoredTurnRows,
   isCrisisMessage,
   requestCompanionReply,
@@ -450,15 +451,14 @@ router.post("/companion/message", async (req, res): Promise<void> => {
       );
     } else {
       req.log.info(
-        {
-          event: "companion_reply",
+        buildCompanionReplyLogMetadata({
           userId,
           conversationId,
           inputTokens: result.inputTokens,
           outputTokens: result.outputTokens,
           costUsd: estimate,
           usedCategories: context.usedCategories,
-        },
+        }),
         "Companion reply generated",
       );
     }

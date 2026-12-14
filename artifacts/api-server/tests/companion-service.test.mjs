@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildCompanionReplyLogMetadata,
   buildCompanionMessages,
   createStoredTurnRows,
   requestCompanionReply,
 } from "../src/lib/companion-service.ts";
 import { buildContextFromPermissions } from "../src/lib/companion-context-policy.ts";
+import { SendCompanionMessageBody } from "../../../lib/api-zod/src/generated/api.ts";
 
 const config = { model: "claude-opus-5-5", effort: "low" };
 const system = [
@@ -160,9 +162,44 @@ test("a check-in reflection turn includes its feeling and prompt in current cont
   const contextBlock = contextBlockFromRequest(calls[0]);
   assert.match(
     contextBlock,
-    /The person just checked in feeling Good and was asked: 'What has felt helpful today\?'/,
+    /The person just checked in feeling Good and was asked: 'What has felt helpful today\?'\. Their reply follows\. Respond warmly and specifically to what they actually shared, in a few short sentences\. Don't launch into generic advice, lists, or a series of questions; at most one gentle, open question, and only if it feels natural\. It's fine to simply acknowledge and reflect back\./,
   );
   assert.equal(calls[0].messages.at(-1).content[1].text, "My reflection");
+  assert.equal(calls[0].messages[0].content, "The check-in prompt");
+  assert.deepEqual(calls[0].system, system);
+  assert.doesNotMatch(calls[0].system.map((block) => block.text).join("\n"), /Their reply follows/);
+});
+
+test("the current mobile reflection request passes server-side body validation", () => {
+  const parsed = SendCompanionMessageBody.safeParse({
+    conversationId: "ephemeral-demo-conversation",
+    text: "A short fictional reflection.",
+    checkin: {
+      feeling: "low",
+      prompt: "A short fictional follow-up prompt?",
+    },
+  });
+  assert.equal(parsed.success, true);
+});
+
+test("reply log metadata contains no conversation or reflection text", () => {
+  const metadata = buildCompanionReplyLogMetadata({
+    userId: "jordan",
+    conversationId: "ephemeral-demo-conversation",
+    inputTokens: 14,
+    outputTokens: 8,
+    costUsd: 0.001,
+    usedCategories: [],
+  });
+  assert.deepEqual(Object.keys(metadata).sort(), [
+    "conversationId",
+    "costUsd",
+    "event",
+    "inputTokens",
+    "outputTokens",
+    "usedCategories",
+    "userId",
+  ]);
 });
 
 test("the Anthropic request uses the required beta fallback and no unsupported sampling settings", async () => {

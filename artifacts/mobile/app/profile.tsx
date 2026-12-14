@@ -48,7 +48,7 @@ export default function ProfileScreen() {
       await queryClient.invalidateQueries({
         queryKey: getGetCompanionIntroQueryKey(),
       });
-      router.push('/companion');
+      router.push({ pathname: '/companion/chat', params: { from: 'profile' } });
     } catch {
       setIntroResetError("Couldn't reset the introduction. Please try again.");
     }

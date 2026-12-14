@@ -10,7 +10,12 @@ import {
   useSendCompanionMessage,
   useUpdateCompanionIntro,
 } from "@workspace/api-client-react";
-import { useFocusEffect, useRouter } from "expo-router";
+import {
+  Redirect,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 import {
   FlatList,
   Keyboard,
@@ -66,10 +71,12 @@ function newLocalId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export default function CompanionScreen() {
+export function CompanionChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ from?: string }>();
+  const routeOrigin = Array.isArray(params.from) ? params.from[0] : params.from;
   const queryClient = useQueryClient();
   const { personaId, displayName } = useDemoPersona();
   const { take: takeHandoff } = useCompanionHandoff();
@@ -109,6 +116,8 @@ export default function CompanionScreen() {
   const [statusVisible, setStatusVisible] = useState(false);
   const [showNewReply, setShowNewReply] = useState(false);
   const [latestReplyId, setLatestReplyId] = useState<string | null>(null);
+  const [activeCheckinFeeling, setActiveCheckinFeeling] =
+    useState<CheckinCompanionHandoff["feeling"] | null>(null);
 
   const conversationQuery = useGetCompanionConversation({
     query: { enabled: false },
@@ -189,6 +198,7 @@ export default function CompanionScreen() {
     setStatusVisible(false);
     setShowNewReply(false);
     setLatestReplyId(null);
+    setActiveCheckinFeeling(null);
     setSkipInitialGreeting(false);
     setIntroMode("loading");
     nearEndRef.current = true;
@@ -312,6 +322,7 @@ export default function CompanionScreen() {
     setExpandedUsed({});
     setLatestReplyId(null);
     setShowNewReply(false);
+    setActiveCheckinFeeling(handoff.feeling);
     nearEndRef.current = true;
 
     const promptMessage: CompanionDisplayMessage = {
@@ -474,6 +485,7 @@ export default function CompanionScreen() {
       setActiveConversationId(created.conversationId);
       setActiveConversationKept(created.kept);
       activeCheckinPromptRef.current = null;
+      setActiveCheckinFeeling(null);
       setLocalMessages([createGreeting(displayName)]);
       setExpandedUsed({});
       setLatestReplyId(null);
@@ -633,6 +645,14 @@ export default function CompanionScreen() {
     setExpandedUsed((current) => ({ ...current, [id]: !current[id] }));
   };
 
+  const handleBack = () => {
+    if (routeOrigin === "tab" || !router.canGoBack()) {
+      router.replace("/");
+      return;
+    }
+    router.back();
+  };
+
   return (
     <Page crisisSupport scroll={false}>
       <KeyboardAvoidingView
@@ -641,13 +661,25 @@ export default function CompanionScreen() {
         style={styles.screen}
       >
         <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            testID="companion-back"
+            onPress={handleBack}
+            style={({ pressed }) => [
+              styles.backButton,
+              { backgroundColor: colors.card, opacity: pressed ? 0.72 : 1 },
+            ]}
+          >
+            <Feather name="arrow-left" size={20} color={colors.primary} />
+          </Pressable>
           <AppText
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             style={[styles.heading, { color: colors.foreground }]}
           >
-            Companion
+            Recovery Companion
           </AppText>
           <Pressable
             accessibilityRole="button"
@@ -701,6 +733,23 @@ export default function CompanionScreen() {
             {statusText}
           </AppText>
         </Pressable>
+
+        {activeCheckinFeeling && (
+          <View
+            accessibilityLabel={`Today's check-in: ${activeCheckinFeeling}`}
+            style={[
+              styles.checkinChip,
+              { backgroundColor: colors.companion, borderColor: colors.border },
+            ]}
+          >
+            <Feather name="heart" size={13} color={colors.teal} />
+            <AppText style={[styles.checkinChipText, { color: colors.foreground }]}>
+              Today's check-in:{" "}
+              {activeCheckinFeeling.charAt(0).toUpperCase() +
+                activeCheckinFeeling.slice(1)}
+            </AppText>
+          </View>
+        )}
 
         {conversationQuery.isError ||
         checkinsQuery.isError ||
@@ -944,9 +993,6 @@ export default function CompanionScreen() {
               size={21}
               color={colors.primaryForeground}
             />
-            <AppText style={[styles.sendText, { color: colors.primaryForeground }]}>
-              Send
-            </AppText>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -967,19 +1013,26 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   header: {
-    minHeight: 46,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
   },
   heading: {
     flex: 1,
     minWidth: 0,
     flexShrink: 1,
-    fontSize: 27,
-    lineHeight: 34,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: "700",
-    letterSpacing: -0.4,
+    letterSpacing: -0.25,
   },
   newConversationButton: {
     width: 44,
@@ -990,7 +1043,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statusButton: {
-    minHeight: 32,
+    minHeight: 44,
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
@@ -1002,6 +1055,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 19,
     fontWeight: "600",
+  },
+  checkinChip: {
+    minHeight: 32,
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  checkinChipText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
   },
   introArea: {
     flex: 1,
@@ -1094,22 +1163,22 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     paddingHorizontal: 13,
     paddingVertical: 10,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: 16,
+    lineHeight: 22,
   },
   sendButton: {
-    minWidth: 78,
-    minHeight: 52,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    flexDirection: "row",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
-  },
-  sendText: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: "600",
   },
 });
+
+export default function CompanionTabRedirect() {
+  return (
+    <Redirect
+      href={{ pathname: "/companion/chat", params: { from: "tab" } }}
+    />
+  );
+}
