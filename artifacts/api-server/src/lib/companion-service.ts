@@ -59,7 +59,7 @@ export function buildNewUserContextBlock(
     const feeling =
       checkin.feeling.charAt(0).toUpperCase() + checkin.feeling.slice(1);
     sections.push(
-      `The person just checked in feeling ${feeling} and was asked: '${checkin.prompt}'. Their reply follows. Respond warmly and specifically to what they actually shared, in a few short sentences. Don't launch into generic advice, lists, or a series of questions; at most one gentle, open question, and only if it feels natural. It's fine to simply acknowledge and reflect back.`,
+      `The person just checked in feeling ${feeling} and was asked: '${checkin.prompt}'. Their reply follows. Respond warmly and specifically to what they actually shared, in a few short sentences. Reflect back what you heard. Unless they seem depleted or their words call for a direct answer, ask one gentle, open question that helps you understand their experience better. Don't give generic advice, lists, or more than one question.`,
     );
   }
   return sections.join("\n");

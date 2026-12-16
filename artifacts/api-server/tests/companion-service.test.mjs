@@ -162,7 +162,7 @@ test("a check-in reflection turn includes its feeling and prompt in current cont
   const contextBlock = contextBlockFromRequest(calls[0]);
   assert.match(
     contextBlock,
-    /The person just checked in feeling Good and was asked: 'What has felt helpful today\?'\. Their reply follows\. Respond warmly and specifically to what they actually shared, in a few short sentences\. Don't launch into generic advice, lists, or a series of questions; at most one gentle, open question, and only if it feels natural\. It's fine to simply acknowledge and reflect back\./,
+    /The person just checked in feeling Good and was asked: 'What has felt helpful today\?'\. Their reply follows\. Respond warmly and specifically to what they actually shared, in a few short sentences\. Reflect back what you heard\. Unless they seem depleted or their words call for a direct answer, ask one gentle, open question that helps you understand their experience better\. Don't give generic advice, lists, or more than one question\./,
   );
   assert.equal(calls[0].messages.at(-1).content[1].text, "My reflection");
   assert.equal(calls[0].messages[0].content, "The check-in prompt");
