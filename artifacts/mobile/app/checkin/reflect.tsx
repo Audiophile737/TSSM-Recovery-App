@@ -1,14 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,8 +24,6 @@ import {
   type CheckinPrompt,
 } from "@/data/checkinPrompts";
 import {
-  calculateReflectionInputLayout,
-  estimateReflectionContentHeight,
   REFLECTION_CAPTION,
   REFLECTION_CONTINUE_LABEL,
 } from "@/utils/reflection-layout";
@@ -93,29 +89,7 @@ export default function CheckinReflectionScreen() {
   } | null>(null);
   const updateReflection = useUpdateCheckinReflection();
   const createConversation = useCreateCompanionConversation();
-  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const [bodyHeight, setBodyHeight] = useState(0);
-  const [actionsHeight, setActionsHeight] = useState(0);
-  const [measuredInputContentHeight, setMeasuredInputContentHeight] = useState(0);
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const inputContentHeight =
-    Platform.OS === "web"
-      ? estimateReflectionContentHeight(
-          reflection,
-          Math.max(120, windowWidth - 66),
-          fontScale,
-        )
-      : measuredInputContentHeight;
-  const inputLayout = useMemo(
-    () =>
-      calculateReflectionInputLayout({
-        bodyHeight,
-        actionsHeight,
-        contentHeight: inputContentHeight,
-      }),
-    [actionsHeight, bodyHeight, inputContentHeight],
-  );
 
   useEffect(() => {
     const showEvent =
@@ -202,7 +176,7 @@ export default function CheckinReflectionScreen() {
   if (!feeling || !prompt) {
     return (
       <SafeAreaView
-        edges={["top"]}
+        edges={["top", "bottom"]}
         style={[
           styles.root,
           { backgroundColor: colors.background },
@@ -230,7 +204,7 @@ export default function CheckinReflectionScreen() {
 
   return (
     <SafeAreaView
-      edges={["top"]}
+      edges={["top", "bottom"]}
       style={[
         styles.root,
         { backgroundColor: colors.background },
@@ -276,123 +250,79 @@ export default function CheckinReflectionScreen() {
           keyboardVerticalOffset={0}
           style={styles.keyboardArea}
         >
-          <View
-            style={styles.keyboardBody}
-            onLayout={(event) => setBodyHeight(event.nativeEvent.layout.height)}
-          >
-            <ScrollView
-              ref={scrollRef}
-              style={styles.scrollView}
-              contentContainerStyle={styles.content}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-              showsVerticalScrollIndicator={false}
+          <View style={styles.keyboardBody}>
+            <Pressable
+              accessible={false}
+              onPress={Keyboard.dismiss}
+              style={styles.promptTapArea}
             >
-              <Pressable
-                accessible={false}
-                onPress={Keyboard.dismiss}
-                style={styles.promptTapArea}
-              >
-                <AppText style={[styles.prompt, { color: colors.foreground }]}>
-                  {prompt.text}
-                </AppText>
-              </Pressable>
-              <AppTextInput
-                accessibilityLabel="Optional check-in reflection"
-                accessibilityHint="Your words will be shared with the Recovery Companion if you continue."
-                testID="checkin-reflection-input"
-                value={reflection}
-                onChangeText={setReflection}
-                onContentSizeChange={(event) => {
-                  if (Platform.OS !== "web") {
-                    setMeasuredInputContentHeight(
-                      event.nativeEvent.contentSize.height,
-                    );
-                  }
-                }}
-                onFocus={() => {
-                  requestAnimationFrame(() => {
-                    scrollRef.current?.scrollToEnd({ animated: true });
-                  });
-                }}
-                multiline
-                scrollEnabled={inputLayout.scrollEnabled}
-                maxLength={2000}
-                placeholder="Share whatever you'd like…"
-                placeholderTextColor={colors.mutedForeground}
-                textAlignVertical="top"
-                style={[
-                  styles.input,
-                  {
-                    height: inputLayout.height,
-                    backgroundColor: colors.card,
-                    borderColor: colors.border,
-                    color: colors.foreground,
-                  },
-                ]}
-              />
-              {checkinSaveState === "not-saved" && (
-                <View style={styles.notice}>
-                  <AppText
-                    style={[styles.noticeText, { color: colors.mutedForeground }]}
-                  >
-                    Not saved — check-in history is off
-                  </AppText>
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel="Open Privacy and Companion access"
-                    onPress={() => router.push("/privacy")}
-                    style={styles.privacyLink}
-                  >
-                    <AppText style={[styles.privacyLinkText, { color: colors.teal }]}>
-                      Privacy &amp; Companion access
-                    </AppText>
-                  </Pressable>
-                </View>
-              )}
-              {checkinSaveState !== "not-saved" && (
-                <AppText
-                  style={[styles.caption, { color: colors.mutedForeground }]}
-                >
-                  {REFLECTION_CAPTION}
-                </AppText>
-              )}
-              {checkinSaveState === "error" && (
-                <AppText
-                  accessibilityRole="alert"
-                  style={[styles.noticeText, { color: colors.mutedForeground }]}
-                >
-                  Couldn't record this check-in. You can still continue.
-                </AppText>
-              )}
-              {error && (
-                <AppText
-                  accessibilityRole="alert"
-                  style={[styles.errorText, { color: colors.destructive }]}
-                >
-                  {error}
-                </AppText>
-              )}
-              <Pressable
-                accessible={false}
-                onPress={Keyboard.dismiss}
-                style={styles.dismissibleSpace}
-              />
-            </ScrollView>
-
-            <View
-              onLayout={(event) =>
-                setActionsHeight(event.nativeEvent.layout.height)
-              }
+              <AppText style={[styles.prompt, { color: colors.foreground }]}>
+                {prompt.text}
+              </AppText>
+            </Pressable>
+            <AppTextInput
+              accessibilityLabel="Optional check-in reflection"
+              accessibilityHint="Your words will be shared with the Recovery Companion if you continue."
+              testID="checkin-reflection-input"
+              value={reflection}
+              onChangeText={setReflection}
+              multiline
+              scrollEnabled={true}
+              maxLength={2000}
+              placeholder="Share whatever you'd like…"
+              placeholderTextColor={colors.mutedForeground}
+              textAlignVertical="top"
               style={[
-                styles.actions,
+                styles.input,
                 {
-                  paddingBottom: keyboardVisible
-                    ? 8
-                    : Math.max(insets.bottom, 8),
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  color: colors.foreground,
                 },
               ]}
-            >
+            />
+            {checkinSaveState === "not-saved" ? (
+              <View style={styles.notice}>
+                <AppText
+                  style={[styles.noticeText, { color: colors.mutedForeground }]}
+                >
+                  Not saved — check-in history is off
+                </AppText>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Privacy and Companion access"
+                  onPress={() => router.push("/privacy")}
+                  style={styles.privacyLink}
+                >
+                  <AppText style={[styles.privacyLinkText, { color: colors.teal }]}>
+                    Privacy &amp; Companion access
+                  </AppText>
+                </Pressable>
+              </View>
+            ) : (
+              <AppText
+                style={[styles.caption, { color: colors.mutedForeground }]}
+              >
+                {REFLECTION_CAPTION}
+              </AppText>
+            )}
+            {checkinSaveState === "error" && (
+              <AppText
+                accessibilityRole="alert"
+                style={[styles.noticeText, { color: colors.mutedForeground }]}
+              >
+                Couldn't record this check-in. You can still continue.
+              </AppText>
+            )}
+            {error && (
+              <AppText
+                accessibilityRole="alert"
+                style={[styles.errorText, { color: colors.destructive }]}
+              >
+                {error}
+              </AppText>
+            )}
+            <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={REFLECTION_CONTINUE_LABEL}
@@ -486,16 +416,8 @@ const styles = StyleSheet.create({
   keyboardBody: {
     flex: 1,
     minHeight: 0,
-  },
-  scrollView: {
-    flex: 1,
-    minHeight: 0,
-  },
-  content: {
-    flexGrow: 1,
-    gap: 12,
+    gap: 10,
     paddingTop: 10,
-    paddingBottom: 8,
   },
   promptTapArea: {
     alignSelf: "stretch",
@@ -506,16 +428,14 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   input: {
+    flex: 1,
+    minHeight: 110,
     borderWidth: 1,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 17,
     lineHeight: 24,
-  },
-  dismissibleSpace: {
-    flexGrow: 1,
-    minHeight: 12,
   },
   caption: {
     fontSize: 14,
@@ -546,6 +466,7 @@ const styles = StyleSheet.create({
   actions: {
     gap: 4,
     paddingTop: 6,
+    paddingBottom: 8,
   },
   primaryButton: {
     minHeight: 48,

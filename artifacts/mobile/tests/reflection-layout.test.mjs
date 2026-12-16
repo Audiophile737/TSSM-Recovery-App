@@ -1,22 +1,25 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  calculateReflectionInputLayout,
-  estimateReflectionContentHeight,
   REFLECTION_CAPTION,
   REFLECTION_CONTINUE_LABEL,
-  REFLECTION_INPUT_ACTION_GAP,
-  REFLECTION_INPUT_MIN_HEIGHT,
 } from "../utils/reflection-layout.ts";
 
-const deviceCases = [
-  { name: "320×568", width: 320, height: 568, topInset: 20, keyboard: 230 },
-  { name: "375×667", width: 375, height: 667, topInset: 24, keyboard: 250 },
-  { name: "393×852", width: 393, height: 852, topInset: 59, keyboard: 280 },
-  { name: "430×932", width: 430, height: 932, topInset: 59, keyboard: 300 },
-];
+const screen = await readFile(
+  new URL("../app/checkin/reflect.tsx", import.meta.url),
+  "utf8",
+);
 
-test("reflection copy uses the approved label and caption", () => {
+function inputSource() {
+  const start = screen.indexOf("<AppTextInput");
+  const end = screen.indexOf("/>", start);
+  assert.notEqual(start, -1, "reflection input exists");
+  assert.notEqual(end, -1, "reflection input is self-closing");
+  return screen.slice(start, end);
+}
+
+test("reflection copy remains exact", () => {
   assert.equal(REFLECTION_CONTINUE_LABEL, "Continue with Companion");
   assert.equal(
     REFLECTION_CAPTION,
@@ -24,79 +27,48 @@ test("reflection copy uses the approved label and caption", () => {
   );
 });
 
-test("an empty reflection starts compact while longer text grows", () => {
-  const width = 254;
-  const emptyHeight = estimateReflectionContentHeight("", width);
-  const longHeight = estimateReflectionContentHeight(
-    "A gentle first line.\nA second thought with a little more detail.",
-    width,
-  );
-
-  assert.equal(emptyHeight, 0);
-  assert.equal(
-    calculateReflectionInputLayout({
-      bodyHeight: 560,
-      actionsHeight: 118,
-      contentHeight: emptyHeight,
-    }).height,
-    REFLECTION_INPUT_MIN_HEIGHT,
-  );
-  assert.ok(longHeight > emptyHeight);
+test("input sizing is static flex with internal scrolling", () => {
+  const input = inputSource();
+  assert.match(input, /onChangeText={setReflection}/);
+  assert.match(input, /multiline/);
+  assert.match(input, /scrollEnabled={true}/);
+  assert.match(input, /textAlignVertical="top"/);
+  assert.doesNotMatch(input, /onContentSizeChange|onFocus|height:/);
+  assert.match(screen, /input:\s*\{[^}]*flex:\s*1[^}]*minHeight:\s*110/s);
 });
 
-test("long reflections stay bounded above the action buttons at phone sizes", () => {
-  const actionsHeight = 118;
-  const promptHeight = 96;
-  const headerHeight = 52;
-  const longReflection = Array.from(
-    { length: 5 },
-    (_, paragraph) =>
-      `Paragraph ${paragraph + 1}.\nI noticed a change today.\nI am writing at my own pace.`,
-  ).join("\n\n");
-  const simulatedLines = longReflection.split("\n").length;
-  const longReflectionContentHeight = simulatedLines * 24;
-  assert.ok(simulatedLines >= 15);
-
-  for (const device of deviceCases) {
-    const bodyHeight =
-      device.height - device.topInset - headerHeight - device.keyboard;
-    const layout = calculateReflectionInputLayout({
-      bodyHeight,
-      actionsHeight,
-      contentHeight: longReflectionContentHeight,
-    });
-
-    assert.ok(layout.height <= layout.maxHeight, `${device.name}: bounded field`);
-    assert.ok(
-      layout.height + actionsHeight + REFLECTION_INPUT_ACTION_GAP <= bodyHeight,
-      `${device.name}: field and buttons fit above keyboard`,
+test("no measured-height or scroll feedback loop remains", () => {
+  for (const staleLayoutFeature of [
+    "ScrollView",
+    "onLayout",
+    "bodyHeight",
+    "actionsHeight",
+    "measuredInputContentHeight",
+    "calculateReflectionInputLayout",
+    "estimateReflectionContentHeight",
+    "scrollToEnd",
+    "LayoutAnimation",
+  ]) {
+    assert.equal(
+      screen.includes(staleLayoutFeature),
+      false,
+      `${staleLayoutFeature} is removed`,
     );
-    assert.equal(layout.scrollEnabled, true, `${device.name}: long text scrolls internally`);
-    assert.ok(promptHeight < bodyHeight, `${device.name}: prompt remains in the scroll area`);
   }
+  assert.match(screen, /onChangeText={setReflection}/);
+  assert.match(screen, /setKeyboardVisible\(true\)/);
 });
 
-test("dismissing the keyboard lets a long reflection use more field height", () => {
-  const device = deviceCases[0];
-  const actionsHeight = 118;
-  const topInset = device.topInset;
-  const headerHeight = 52;
-  const contentHeight = 18 * 24;
-  const visibleBodyHeight =
-    device.height - topInset - headerHeight - device.keyboard;
-  const fullBodyHeight = device.height - topInset - headerHeight;
+test("the caption, errors, and actions follow the flex input in normal flow", () => {
+  const inputIndex = screen.indexOf("<AppTextInput");
+  const captionIndex = screen.indexOf("REFLECTION_CAPTION", inputIndex);
+  const errorIndex = screen.indexOf("{error &&", captionIndex);
+  const actionsIndex = screen.indexOf('<View style={styles.actions}>', errorIndex);
 
-  const whileTyping = calculateReflectionInputLayout({
-    bodyHeight: visibleBodyHeight,
-    actionsHeight,
-    contentHeight,
-  });
-  const afterDismiss = calculateReflectionInputLayout({
-    bodyHeight: fullBodyHeight,
-    actionsHeight,
-    contentHeight,
-  });
-
-  assert.ok(afterDismiss.height > whileTyping.height);
-  assert.equal(afterDismiss.scrollEnabled, true);
+  assert.ok(inputIndex < captionIndex);
+  assert.ok(captionIndex < errorIndex);
+  assert.ok(errorIndex < actionsIndex);
+  assert.match(screen, /behavior="padding"/);
+  assert.match(screen, /paddingBottom:\s*8/);
+  assert.doesNotMatch(screen, /keyboardVisible\s*\?/);
 });
